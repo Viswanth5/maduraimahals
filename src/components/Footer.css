@@ -1,0 +1,197 @@
+/* ══════════════════════════════════════════
+   PREMIUM FOOTER — EMERALD ROYALE
+══════════════════════════════════════════ */
+footer {
+  background: #062119;
+  color: rgba(255, 255, 255, 0.5);
+  padding: 0 0 var(--space-5);
+}
+
+/* ── Newsletter Banner ── */
+.footer-newsletter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-6);
+  margin-bottom: var(--space-8);
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.08), rgba(23, 112, 79, 0.06));
+  border: 1px solid rgba(212, 175, 55, 0.12);
+  border-radius: var(--radius-lg);
+  position: relative;
+  top: -48px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.newsletter-text h3 {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  color: var(--pure-white);
+  margin-bottom: 6px;
+}
+
+.newsletter-text p {
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.newsletter-form {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.newsletter-form input {
+  padding: 14px 20px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-full);
+  color: var(--pure-white);
+  font-size: 0.9rem;
+  width: 280px;
+  outline: none;
+  transition: all var(--duration-normal);
+}
+
+.newsletter-form input::placeholder {
+  color: rgba(255, 255, 255, 0.3);
+}
+
+.newsletter-form input:focus {
+  border-color: var(--champagne);
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.08);
+}
+
+.newsletter-btn {
+  padding: 14px 28px;
+  white-space: nowrap;
+}
+
+/* ── Footer Grid ── */
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1fr;
+  gap: var(--space-6);
+  padding-bottom: var(--space-6);
+}
+
+.footer-logo {
+  font-family: var(--font-serif);
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--pure-white);
+  display: block;
+  margin-bottom: var(--space-2);
+}
+
+.footer-logo span { color: var(--champagne); }
+
+.footer-brand p {
+  font-size: 0.88rem;
+  line-height: 1.7;
+  max-width: 300px;
+  margin-bottom: var(--space-3);
+}
+
+.footer-socials {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.footer-socials a {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 0.95rem;
+  transition: all var(--duration-normal) var(--ease-out);
+}
+
+.footer-socials a:hover {
+  border-color: var(--champagne);
+  color: var(--champagne);
+  transform: translateY(-3px);
+  box-shadow: 0 4px 16px rgba(212, 175, 55, 0.12);
+}
+
+.footer-col h4 {
+  color: var(--champagne-light);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-bottom: var(--space-3);
+  font-weight: 600;
+}
+
+.footer-col a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 0.88rem;
+  padding: 5px 0;
+  transition: all var(--duration-fast);
+}
+
+.footer-col a:hover {
+  color: var(--champagne);
+  padding-left: 4px;
+}
+
+.footer-col a i {
+  font-size: 0.75rem;
+  width: 14px;
+  color: var(--emerald-light);
+  opacity: 0.6;
+}
+
+/* ── Bottom Bar ── */
+.footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: var(--space-4);
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.footer-bottom p {
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.25);
+}
+
+.footer-bottom-links {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.footer-bottom-links a {
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.25);
+  transition: color var(--duration-fast);
+}
+
+.footer-bottom-links a:hover {
+  color: var(--champagne);
+}
+
+/* ── Responsive ── */
+@media (max-width: 1024px) {
+  .footer-grid { grid-template-columns: 1fr 1fr; gap: var(--space-5); }
+  .footer-newsletter { flex-direction: column; align-items: flex-start; }
+  .newsletter-form input { width: 220px; }
+}
+
+@media (max-width: 768px) {
+  .footer-grid { grid-template-columns: 1fr; gap: var(--space-4); }
+  .footer-newsletter { padding: var(--space-4); }
+  .newsletter-form { width: 100%; }
+  .newsletter-form input { flex: 1; width: auto; }
+  .footer-bottom { flex-direction: column; text-align: center; }
+}

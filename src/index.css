@@ -1,0 +1,324 @@
+/* ══════════════════════════════════════════════════════════
+   MADURAI MAHALS — EMERALD ROYALE DESIGN SYSTEM
+   Rich Tropical Luxury · Royal Indian Palace · Modern Resort
+══════════════════════════════════════════════════════════ */
+
+/* ── RESET ── */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ── DESIGN TOKENS ── */
+:root {
+  /* ── Emerald Royale Palette ── */
+  --emerald-deep: #0B3B2D;
+  --emerald: #0F5340;
+  --emerald-light: #17704F;
+  --emerald-muted: #1A4D3E;
+  --emerald-subtle: rgba(11, 59, 45, 0.06);
+
+  --champagne: #D4AF37;
+  --champagne-light: #E5C96B;
+  --champagne-dark: #B8941F;
+  --champagne-glow: rgba(212, 175, 55, 0.2);
+  --champagne-subtle: rgba(212, 175, 55, 0.08);
+
+  --cream: #FFF8EE;
+  --cream-warm: #FDF4E7;
+  --cream-deep: #F5ECD8;
+  --pure-white: #FFFFFF;
+
+  --text-primary: #1A1A1A;
+  --text-secondary: #5A5A5A;
+  --text-tertiary: #8A8A8A;
+  --text-inverse: #FFFFFF;
+
+  --border: rgba(0, 0, 0, 0.06);
+  --border-emerald: rgba(11, 59, 45, 0.12);
+  --border-champagne: rgba(212, 175, 55, 0.2);
+
+  --glass-bg: rgba(255, 248, 238, 0.78);
+  --glass-bg-dark: rgba(11, 59, 45, 0.92);
+  --glass-border: rgba(255, 255, 255, 0.2);
+
+  --ceremonial-red: #8F1024;
+  --ceremonial-red-subtle: rgba(143, 16, 36, 0.08);
+
+  --shadow-sm: 0 2px 8px rgba(11, 59, 45, 0.04);
+  --shadow-md: 0 8px 32px rgba(11, 59, 45, 0.07);
+  --shadow-lg: 0 20px 60px rgba(11, 59, 45, 0.1);
+  --shadow-xl: 0 32px 80px rgba(11, 59, 45, 0.14);
+  --shadow-emerald: 0 8px 32px rgba(11, 59, 45, 0.2);
+  --shadow-champagne: 0 8px 32px rgba(212, 175, 55, 0.18);
+  --shadow-card: 0 12px 36px rgba(11, 59, 45, 0.07), 0 0 1px rgba(212, 175, 55, 0.2);
+
+  /* Typography */
+  --font-serif: 'Playfair Display', 'Georgia', serif;
+  --font-sans: 'Inter', -apple-system, 'Segoe UI', sans-serif;
+
+  /* Spacing (8px system) */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  --space-7: 56px;
+  --space-8: 64px;
+  --space-10: 80px;
+  --space-12: 96px;
+  --space-16: 128px;
+
+  /* Radii */
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-full: 999px;
+
+  /* Transitions */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-fast: 0.2s;
+  --duration-normal: 0.35s;
+  --duration-slow: 0.6s;
+}
+
+/* ── BASE ── */
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--cream);
+  color: var(--text-primary);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.6;
+}
+
+img { display: block; max-width: 100%; }
+a { text-decoration: none; color: inherit; }
+button { font-family: var(--font-sans); cursor: pointer; }
+input, select, textarea { font-family: var(--font-sans); }
+
+/* ── LAYOUT ── */
+.container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 var(--space-5);
+}
+
+.section-pad {
+  padding: var(--space-16) 0;
+}
+
+/* ── TYPOGRAPHY ── */
+.section-label {
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--champagne-dark);
+  margin-bottom: var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.section-label::before {
+  content: '';
+  width: 40px;
+  height: 1.5px;
+  background: linear-gradient(90deg, var(--champagne), var(--emerald-light));
+}
+
+.section-label.center {
+  justify-content: center;
+}
+
+.section-label.center::after {
+  content: '';
+  width: 40px;
+  height: 1.5px;
+  background: linear-gradient(90deg, var(--emerald-light), var(--champagne));
+}
+
+.section-title {
+  font-family: var(--font-serif);
+  font-size: clamp(2.2rem, 4.5vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--text-primary);
+  margin-bottom: var(--space-3);
+  letter-spacing: -0.02em;
+}
+
+.section-sub {
+  font-size: 1.1rem;
+  color: var(--text-secondary);
+  max-width: 560px;
+  font-weight: 300;
+  line-height: 1.75;
+}
+
+.gold-text { color: var(--emerald); }
+
+/* ── BUTTONS ── */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: var(--emerald-deep);
+  color: var(--text-inverse);
+  padding: 16px 40px;
+  border-radius: var(--radius-full);
+  font-weight: 600;
+  font-size: 0.95rem;
+  border: none;
+  cursor: pointer;
+  transition: all var(--duration-normal) var(--ease-out);
+  box-shadow: var(--shadow-emerald);
+  letter-spacing: 0.3px;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+  background: var(--emerald);
+}
+
+.btn-gold {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: linear-gradient(135deg, var(--champagne), var(--champagne-dark));
+  color: var(--pure-white);
+  padding: 16px 40px;
+  border-radius: var(--radius-full);
+  font-weight: 600;
+  font-size: 0.95rem;
+  border: none;
+  cursor: pointer;
+  transition: all var(--duration-normal) var(--ease-out);
+  box-shadow: var(--shadow-champagne);
+  letter-spacing: 0.3px;
+}
+
+.btn-gold:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 40px rgba(212, 175, 55, 0.3);
+  background: linear-gradient(135deg, var(--champagne-dark), var(--champagne));
+}
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: transparent;
+  color: var(--text-primary);
+  padding: 15px 36px;
+  border-radius: var(--radius-full);
+  font-weight: 500;
+  font-size: 0.95rem;
+  border: 1.5px solid var(--border-emerald);
+  cursor: pointer;
+  transition: all var(--duration-normal) var(--ease-out);
+}
+
+.btn-outline:hover {
+  border-color: var(--emerald);
+  color: var(--emerald);
+  background: var(--emerald-subtle);
+}
+
+/* ── CARDS ── */
+.premium-card {
+  background: var(--pure-white);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  transition: all var(--duration-slow) var(--ease-out);
+}
+
+.premium-card:hover {
+  transform: translateY(-8px);
+  box-shadow: var(--shadow-xl);
+  border-color: var(--border-emerald);
+}
+
+/* ── GLASSMORPHISM ── */
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--glass-border);
+}
+
+.glass-dark {
+  background: var(--glass-bg-dark);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* ── TRADITIONAL SOUTH INDIAN MOTIFS (5-10% INTENSITY) ── */
+.kolam-pattern-bg {
+  background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23D4AF37' fill-opacity='0.05'%3E%3Cpath d='M40 0l10 10-10 10-10-10L40 0zm0 60l10 10-10 10-10-10 10-10zM0 40l10-10 10 10-10 10L0 40zm60 0l10-10 10 10-10 10-10-10z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+
+.gold-motif-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: var(--space-4) 0;
+  opacity: 0.85;
+}
+
+.gold-motif-divider::before,
+.gold-motif-divider::after {
+  content: '';
+  height: 1px;
+  width: 60px;
+  background: linear-gradient(90deg, transparent, var(--champagne), transparent);
+}
+
+.gold-motif-divider i {
+  color: var(--champagne);
+  font-size: 0.8rem;
+}
+
+.ceremonial-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--ceremonial-red-subtle);
+  color: var(--ceremonial-red);
+  border: 1px solid rgba(143, 16, 36, 0.18);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 1024px) {
+  .container { padding: 0 var(--space-4); }
+  .section-pad { padding: var(--space-12) 0; }
+}
+
+@media (max-width: 768px) {
+  .container { padding: 0 var(--space-3); }
+  .section-pad { padding: var(--space-10) 0; }
+  .section-title { margin-bottom: var(--space-2); }
+}
+
+@media (max-width: 480px) {
+  .container { padding: 0 var(--space-2); }
+}
+

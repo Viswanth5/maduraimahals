@@ -1,0 +1,390 @@
+/* ══════════════════════════════════════════════════════════
+   CINEMATIC MAHAL SPOTLIGHT — EMERALD ROYALE EXHIBITION
+══════════════════════════════════════════════════════════ */
+
+.spotlight-section {
+  background: var(--cream);
+  padding: 100px 0 120px;
+  position: relative;
+}
+
+/* ── Section Header & Counter ── */
+.spotlight-header {
+  margin-bottom: var(--space-8);
+}
+
+.header-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 16px;
+}
+
+.spotlight-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--champagne-dark);
+  margin-bottom: 8px;
+}
+
+.spotlight-eyebrow i {
+  color: var(--champagne);
+}
+
+.spotlight-title {
+  font-family: var(--font-serif);
+  font-size: clamp(2.2rem, 4.5vw, 3.4rem);
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+/* Editorial Counter (01 — 06) */
+.spotlight-counter {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--champagne-dark);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: 1px;
+}
+
+.counter-sep {
+  opacity: 0.4;
+  color: var(--text-secondary);
+}
+
+.total-num {
+  opacity: 0.5;
+  font-size: 1rem;
+}
+
+.header-sub-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 32px;
+}
+
+.spotlight-sub {
+  font-size: 1.05rem;
+  color: var(--text-secondary);
+  max-width: 520px;
+  font-weight: 300;
+  line-height: 1.7;
+}
+
+/* Thin Champagne Gold Progress Bar */
+.spotlight-progress-track {
+  width: 200px;
+  height: 2px;
+  background: rgba(212, 175, 55, 0.15);
+  border-radius: 2px;
+  overflow: hidden;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.spotlight-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--champagne-dark), var(--champagne));
+  border-radius: 2px;
+  box-shadow: 0 0 8px rgba(212, 175, 55, 0.5);
+  will-change: width;
+}
+
+/* ── 3-Column Spotlight Grid ── */
+.spotlight-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px;
+  align-items: stretch;
+}
+
+/* ── SPOTLIGHT CARD STATES ── */
+.spotlight-card {
+  background: var(--pure-white);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid rgba(212, 175, 55, 0.14);
+  box-shadow: 0 12px 36px rgba(11, 59, 45, 0.05);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity, box-shadow;
+}
+
+/* Resting State (Inactive Mahals) */
+.spotlight-card.spotlight-resting {
+  transform: scale(1) translateY(0);
+  opacity: 0.88;
+  filter: brightness(0.97);
+}
+
+.spotlight-card.spotlight-resting:hover {
+  transform: scale(1.01) translateY(-3px);
+  opacity: 0.96;
+  filter: brightness(1);
+  border-color: rgba(212, 175, 55, 0.25);
+}
+
+/* Active Spotlight State (Focused Mahal) */
+.spotlight-card.spotlight-active {
+  transform: scale(1.025) translateY(-6px);
+  opacity: 1;
+  filter: brightness(1.03);
+  border-color: rgba(212, 175, 55, 0.45);
+  box-shadow: 0 24px 60px rgba(11, 59, 45, 0.14), 0 0 20px rgba(212, 175, 55, 0.22);
+  z-index: 10;
+}
+
+/* Image Container */
+.card-img-container {
+  position: relative;
+  height: 240px;
+  overflow: hidden;
+}
+
+.card-img {
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  transform: scale(1);
+  transition: transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.spotlight-card.spotlight-active .card-img {
+  transform: scale(1.035);
+}
+
+.card-img-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(11, 59, 45, 0.15) 0%, rgba(11, 59, 45, 0.6) 100%);
+  pointer-events: none;
+}
+
+/* Champagne Gold Light Sweep Animation */
+.gold-light-sweep {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 20%,
+    rgba(212, 175, 55, 0.32) 50%,
+    transparent 80%
+  );
+  animation: goldSheenSweep 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes goldSheenSweep {
+  0% {
+    transform: translateX(-120%);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(120%);
+    opacity: 0;
+  }
+}
+
+/* Gold Vertical Accent Line for Active Spotlight Card */
+.gold-spotlight-line {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, var(--champagne-light), var(--champagne-dark));
+  z-index: 6;
+  box-shadow: 0 0 10px rgba(212, 175, 55, 0.6);
+}
+
+/* Badges */
+.spotlight-pill-badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 5;
+  background: rgba(11, 59, 45, 0.82);
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  color: var(--champagne);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  backdrop-filter: blur(8px);
+}
+
+.spotlight-heart-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 5;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 248, 238, 0.88);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.35s ease;
+}
+
+.spotlight-heart-btn:hover,
+.spotlight-heart-btn.active {
+  color: var(--champagne-dark);
+  border-color: var(--champagne);
+  transform: scale(1.08);
+}
+
+/* Card Body */
+.card-body {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex-grow: 1;
+}
+
+.card-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 0.82rem;
+}
+
+.card-rating {
+  color: var(--champagne-dark);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.card-area {
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.card-area i {
+  color: var(--champagne-dark);
+  font-size: 0.75rem;
+}
+
+.card-name {
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 16px;
+  line-height: 1.25;
+}
+
+.card-bottom-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  padding-top: 14px;
+}
+
+.card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.card-capacity {
+  font-size: 0.78rem;
+  color: var(--text-tertiary);
+}
+
+.card-price {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.card-price strong {
+  color: var(--emerald-deep);
+  font-size: 1rem;
+}
+
+.card-action-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--emerald);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease;
+}
+
+.spotlight-card.spotlight-active .card-action-link {
+  color: var(--champagne-dark);
+  transform: translateX(4px);
+}
+
+/* Reduced Motion Override */
+@media (prefers-reduced-motion: reduce) {
+  .spotlight-card,
+  .card-img,
+  .gold-light-sweep {
+    transition: opacity 0.4s ease !important;
+    transform: none !important;
+    animation: none !important;
+  }
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 1024px) {
+  .spotlight-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .spotlight-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .header-top-row,
+  .header-sub-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .spotlight-progress-track {
+    width: 100%;
+  }
+}

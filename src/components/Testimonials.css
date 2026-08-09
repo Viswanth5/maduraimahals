@@ -1,0 +1,100 @@
+/* ══════════════════════════════════════════
+   TESTIMONIALS — EMERALD ROYALE
+══════════════════════════════════════════ */
+.testi-section {
+  background: var(--cream);
+}
+
+.testi-carousel-wrap {
+  margin-top: var(--space-7);
+}
+
+.testi-swiper {
+  padding-bottom: 56px !important;
+}
+
+.testi-swiper .swiper-pagination-bullet {
+  width: 8px;
+  height: 8px;
+  background: var(--text-tertiary);
+  opacity: 0.3;
+  transition: all var(--duration-normal);
+}
+
+.testi-swiper .swiper-pagination-bullet-active {
+  background: var(--emerald) !important;
+  opacity: 1;
+  width: 24px;
+  border-radius: 4px;
+}
+
+.testi-card {
+  background: var(--pure-white);
+  padding: var(--space-5) var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  transition: all var(--duration-slow) var(--ease-out);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.testi-card:hover {
+  border-color: var(--border-emerald);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-4px);
+}
+
+.testi-stars {
+  display: flex;
+  gap: 3px;
+  margin-bottom: var(--space-3);
+}
+
+.testi-stars i {
+  color: var(--champagne);
+  font-size: 0.8rem;
+}
+
+.testi-text {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-style: italic;
+  line-height: 1.75;
+  color: var(--text-secondary);
+  margin-bottom: var(--space-4);
+  flex: 1;
+}
+
+.testi-author {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.testi-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--pure-white);
+  flex-shrink: 0;
+}
+
+.testi-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.testi-role {
+  font-size: 0.8rem;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+}
