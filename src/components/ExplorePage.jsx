@@ -58,9 +58,19 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
   const searchWidgetRef = useRef(null);
   const dateInputRef = useRef(null);
 
-  // Synchronize location slug from URL prop
+  // Synchronize state from URL query parameters (Location, Capacity, Budget, Date)
   useEffect(() => {
-    if (initialLocationSlug && initialLocationSlug !== 'all') {
+    const params = new URLSearchParams(window.location.search);
+    const locParam = params.get('location');
+    const capParam = params.get('capacity');
+    const budgetParam = params.get('budget');
+    const dateParam = params.get('date');
+
+    if (locParam) {
+      setSearchLocation(locParam);
+      const found = POPULAR_LOCATIONS.find(loc => loc.label.toLowerCase() === locParam.toLowerCase());
+      setActiveAreaSlug(found ? found.slug : 'all');
+    } else if (initialLocationSlug && initialLocationSlug !== 'all') {
       const found = POPULAR_LOCATIONS.find(loc => loc.slug === initialLocationSlug);
       if (found) {
         setSearchLocation(found.label);
@@ -69,6 +79,10 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
     } else {
       setActiveAreaSlug('all');
     }
+
+    if (capParam) setSearchCapacity(capParam);
+    if (budgetParam) setSearchBudget(budgetParam);
+    if (dateParam) setSearchDate(dateParam);
   }, [initialLocationSlug]);
 
   // Outside click & ESC key listener for custom dropdowns

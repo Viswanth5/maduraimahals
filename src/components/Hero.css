@@ -132,30 +132,11 @@
   letter-spacing: 0.2px;
 }
 
-/* ── ULTRA-LUXURIOUS GLASS SEARCH WIDGET ── */
-.hero-search {
-  position: relative;
-  z-index: 20 !important;
-  display: flex;
-  align-items: center;
-  background: rgba(255, 248, 238, 0.88);
-  backdrop-filter: blur(24px) saturate(120%);
-  -webkit-backdrop-filter: blur(24px) saturate(120%);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: 24px;
-  padding: 8px 12px 8px 16px;
-  max-width: 900px;
+/* ── HERO SEARCH WIDGET (EXPLORE CONTROLS PARITY) ── */
+.hero-section .explore-search-controls {
+  max-width: 1040px;
   margin: 0 auto;
-  box-shadow: 0 25px 70px rgba(11, 59, 45, 0.16), 0 0 1px rgba(212, 175, 55, 0.25);
-  transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-  overflow: visible !important;
-}
-
-
-.hero-search:hover,
-.hero-search.has-open-dropdown {
-  border-color: rgba(212, 175, 55, 0.45);
-  box-shadow: 0 30px 80px rgba(11, 59, 45, 0.22), 0 0 16px rgba(212, 175, 55, 0.2);
+  box-shadow: 0 20px 60px rgba(11, 59, 45, 0.22), 0 0 1px rgba(212, 175, 55, 0.3);
 }
 
 /* Glass Light Reflection Sweep */

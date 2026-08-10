@@ -47,17 +47,6 @@ export default function DatePickerSelect({
     }
   }, [value]);
 
-  const [openUpward, setOpenUpward] = useState(false);
-
-  // Check viewport space to flip upward if space below is limited
-  useEffect(() => {
-    if (isOpen && containerRef.current) {
-      const rect = containerRef.current.getBoundingClientRect();
-      const spaceBelow = window.innerHeight - rect.bottom;
-      setOpenUpward(spaceBelow < 380 && rect.top > 380);
-    }
-  }, [isOpen]);
-
   // Month names
   const monthNamesEn = [
     'January', 'February', 'March', 'April', 'May', 'June',
@@ -238,7 +227,7 @@ export default function DatePickerSelect({
 
       {/* LUXURY NEXT-GEN CALENDAR POPOVER */}
       {isOpen && (
-        <div className={`luxury-calendar-popover ${openUpward ? 'open-upward' : ''}`} onClick={(e) => e.stopPropagation()}>
+        <div className="luxury-calendar-popover" onClick={(e) => e.stopPropagation()}>
           {/* Preset Quick Actions */}
           <div className="calendar-presets-bar">
             <button className="preset-chip" onClick={handlePresetToday}>

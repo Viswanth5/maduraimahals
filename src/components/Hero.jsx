@@ -30,8 +30,8 @@ export default function Hero() {
   const [animating, setAnimating] = useState(false);
   const [searchData, setSearchData] = useState({
     location: 'All Areas',
-    capacity: '200',
-    budget: '100000',
+    capacity: 'any',
+    budget: 'any',
     date: '',
   });
 
@@ -117,17 +117,31 @@ export default function Hero() {
   };
 
   const handleSearch = (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
     if (isSearching) return;
     setIsSearching(true);
     setTimeout(() => {
       setIsSearching(false);
-      const locSlug = searchData.location === 'All Areas' ? '' : `/${searchData.location.toLowerCase().replace(/\s+/g, '-')}`;
-      const targetPath = `/explore${locSlug}`;
+      const params = new URLSearchParams();
+      if (searchData.location && searchData.location !== 'All Areas') {
+        params.set('location', searchData.location);
+      }
+      if (searchData.capacity && searchData.capacity !== 'any') {
+        params.set('capacity', searchData.capacity);
+      }
+      if (searchData.budget && searchData.budget !== 'any') {
+        params.set('budget', searchData.budget);
+      }
+      if (searchData.date) {
+        params.set('date', searchData.date);
+      }
+
+      const queryString = params.toString();
+      const targetPath = `/explore${queryString ? `?${queryString}` : ''}`;
       window.history.pushState({}, '', targetPath);
       window.dispatchEvent(new Event('popstate'));
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, 600);
+    }, 400);
   };
 
   const slidesData = t('hero.slides') || [];
@@ -146,7 +160,7 @@ export default function Hero() {
       case '500': return t('hero.search.upto500');
       case '1000': return t('hero.search.upto1000');
       case '2000': return t('hero.search.above1000');
-      default: return t('hero.search.upto200');
+      default: return lang === 'ta' ? 'அனைத்து திறன்' : 'Any Capacity';
     }
   };
 
@@ -157,7 +171,7 @@ export default function Hero() {
       case '200000': return t('hero.search.under2L');
       case '500000': return t('hero.search.under5L');
       case '1000000': return t('hero.search.over5L');
-      default: return t('hero.search.under1L');
+      default: return lang === 'ta' ? 'அனைத்து பட்ஜெட்' : 'Any Budget';
     }
   };
 
@@ -207,14 +221,11 @@ export default function Hero() {
           </p>
         </div>
 
-        {/* ULTRA-LUXURIOUS HERO SEARCH WIDGET */}
+        {/* EXACT EXPLORE MAHALS SEARCH CONTROLS ON HOME PAGE */}
         <div
           ref={searchWidgetRef}
-          className={`hero-search glass ${openDropdown ? 'has-open-dropdown' : ''}`}
+          className={`explore-search-controls ${openDropdown ? 'has-dropdown-open' : ''}`}
         >
-          {/* Glass Light Reflection Micro-Animation */}
-          <div className="glass-reflection-sweep" />
-
           {/* 1. LOCATION FIELD */}
           <SearchSelect
             icon="fas fa-map-marker-alt"
@@ -223,7 +234,7 @@ export default function Hero() {
             selectedValue={searchData.location}
             options={LOCATIONS.map(loc => ({
               val: loc,
-              label: loc === 'All Areas' ? t('hero.search.allAreas') : loc,
+              label: loc === 'All Areas' ? t('explore.filterPillAll') : loc,
             }))}
             isOpen={openDropdown === 'location'}
             onToggle={(state) => setOpenDropdown(state === false ? null : (prev => prev === 'location' ? null : 'location'))}
@@ -231,7 +242,7 @@ export default function Hero() {
             hasActiveDot={searchData.location !== 'All Areas'}
           />
 
-          <div className="search-divider" />
+          <div className="explore-search-divider" />
 
           {/* 2. CAPACITY FIELD */}
           <SearchSelect
@@ -240,6 +251,7 @@ export default function Hero() {
             displayValue={getCapacityDisplay()}
             selectedValue={searchData.capacity}
             options={[
+              { val: 'any', label: lang === 'ta' ? 'அனைத்து திறன்' : 'Any Capacity' },
               { val: '100', label: t('hero.search.upto100') },
               { val: '200', label: t('hero.search.upto200') },
               { val: '500', label: t('hero.search.upto500') },
@@ -249,10 +261,10 @@ export default function Hero() {
             isOpen={openDropdown === 'capacity'}
             onToggle={(state) => setOpenDropdown(state === false ? null : (prev => prev === 'capacity' ? null : 'capacity'))}
             onChange={(val) => handleChange('capacity', val)}
-            hasActiveDot={searchData.capacity !== '200'}
+            hasActiveDot={searchData.capacity !== 'any'}
           />
 
-          <div className="search-divider" />
+          <div className="explore-search-divider" />
 
           {/* 3. BUDGET FIELD */}
           <SearchSelect
@@ -261,6 +273,7 @@ export default function Hero() {
             displayValue={getBudgetDisplay()}
             selectedValue={searchData.budget}
             options={[
+              { val: 'any', label: lang === 'ta' ? 'அனைத்து பட்ஜெட்' : 'Any Budget' },
               { val: '50000', label: t('hero.search.under50k') },
               { val: '100000', label: t('hero.search.under1L') },
               { val: '200000', label: t('hero.search.under2L') },
@@ -270,10 +283,10 @@ export default function Hero() {
             isOpen={openDropdown === 'budget'}
             onToggle={(state) => setOpenDropdown(state === false ? null : (prev => prev === 'budget' ? null : 'budget'))}
             onChange={(val) => handleChange('budget', val)}
-            hasActiveDot={searchData.budget !== '100000'}
+            hasActiveDot={searchData.budget !== 'any'}
           />
 
-          <div className="search-divider" />
+          <div className="explore-search-divider" />
 
           {/* 4. DATE FIELD */}
           <DatePickerSelect
@@ -287,9 +300,9 @@ export default function Hero() {
 
           {/* SEARCH BUTTON */}
           <button
-            className={`search-btn ${isSearching ? 'loading' : ''}`}
+            className="explore-submit-btn"
             onClick={handleSearch}
-            aria-label="Search venues"
+            aria-label="Search mahals"
             disabled={isSearching}
           >
             {isSearching ? (
@@ -299,8 +312,8 @@ export default function Hero() {
               </>
             ) : (
               <>
+                <i className="fas fa-search" />
                 <span>{t('hero.search.searchBtn')}</span>
-                <i className="fas fa-arrow-right btn-arrow" />
               </>
             )}
           </button>
