@@ -217,7 +217,7 @@ export default function Hero() {
           </h1>
 
           <p className="hero-subtitle">
-            {activeSlideData.desc}
+            {activeSlideData.description || activeSlideData.desc}
           </p>
         </div>
 

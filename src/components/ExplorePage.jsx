@@ -635,7 +635,16 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
             /* 3-COLUMN DESKTOP MAHAL CARDS GRID */
             <div className="explore-3col-grid">
               {displayedMahals.map((mahal) => (
-                <div key={mahal.id} className="explore-venue-card">
+                <div
+                  key={mahal.id}
+                  className="explore-venue-card"
+                  onClick={() => {
+                    window.history.pushState({}, '', `/mahal/${mahal.slug}`);
+                    window.dispatchEvent(new Event('popstate'));
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  style={{ cursor: 'pointer' }}
+                >
                   {/* Image Container */}
                   <div className="venue-card-image-wrap">
                     <div

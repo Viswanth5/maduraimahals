@@ -1,18 +1,44 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import './DatePickerSelect.css';
 
 // Auspicious Subha Muhurtham Days (Day numbers of the month)
 const AUSPICIOUS_DAYS = [4, 7, 10, 14, 18, 20, 23, 27, 28, 30];
 
 export default function DatePickerSelect({
-  label,
+  label = 'Select Date',
   value, // YYYY-MM-DD string
   onChange,
-  isOpen,
-  onToggle,
+  isOpen: controlledIsOpen,
+  onToggle: controlledOnToggle,
   lang = 'en',
+  placeholder = 'Select Date',
 }) {
   const containerRef = useRef(null);
+
+  // Uncontrolled state fallback
+  const [internalIsOpen, setInternalIsOpen] = useState(false);
+  const isControlled = controlledIsOpen !== undefined;
+  const isOpen = isControlled ? controlledIsOpen : internalIsOpen;
+
+  const safeToggle = useCallback((nextState) => {
+    if (isControlled && typeof controlledOnToggle === 'function') {
+      controlledOnToggle(nextState);
+    } else {
+      setInternalIsOpen(prev => (typeof nextState === 'boolean' ? nextState : !prev));
+    }
+  }, [isControlled, controlledOnToggle]);
+
+  // Close when clicking outside container
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleClickOutside = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        safeToggle(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isOpen, safeToggle]);
 
   // Parse initial selected date or default to today
   const today = useMemo(() => new Date(), []);
@@ -23,7 +49,7 @@ export default function DatePickerSelect({
   const [viewYear, setViewYear] = useState(() => {
     if (value) {
       const parts = value.split('-');
-      if (parts.length === 3) return parseInt(parts[0], 10);
+      if (parts.length === 3 && !isNaN(parseInt(parts[0], 10))) return parseInt(parts[0], 10);
     }
     return currentYear;
   });
@@ -31,7 +57,7 @@ export default function DatePickerSelect({
   const [viewMonth, setViewMonth] = useState(() => {
     if (value) {
       const parts = value.split('-');
-      if (parts.length === 3) return parseInt(parts[1], 10) - 1;
+      if (parts.length === 3 && !isNaN(parseInt(parts[1], 10))) return parseInt(parts[1], 10) - 1;
     }
     return currentMonth;
   });
@@ -41,8 +67,12 @@ export default function DatePickerSelect({
     if (value) {
       const parts = value.split('-');
       if (parts.length === 3) {
-        setViewYear(parseInt(parts[0], 10));
-        setViewMonth(parseInt(parts[1], 10) - 1);
+        const y = parseInt(parts[0], 10);
+        const m = parseInt(parts[1], 10) - 1;
+        if (!isNaN(y) && !isNaN(m)) {
+          setViewYear(y);
+          setViewMonth(m);
+        }
       }
     }
   }, [value]);
@@ -97,7 +127,7 @@ export default function DatePickerSelect({
   // Month navigation
   const handlePrevMonth = (e) => {
     e.stopPropagation();
-    if (viewYear === currentYear && viewMonth <= currentMonth) return; // Prevent going to past months
+    if (viewYear === currentYear && viewMonth <= currentMonth) return;
     if (viewMonth === 0) {
       setViewMonth(11);
       setViewYear(prev => prev - 1);
@@ -121,7 +151,7 @@ export default function DatePickerSelect({
     e.stopPropagation();
     const dStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     onChange(dStr);
-    onToggle(false);
+    safeToggle(false);
   };
 
   const handlePresetTomorrow = (e) => {
@@ -130,7 +160,7 @@ export default function DatePickerSelect({
     tmw.setDate(tmw.getDate() + 1);
     const dStr = `${tmw.getFullYear()}-${String(tmw.getMonth() + 1).padStart(2, '0')}-${String(tmw.getDate()).padStart(2, '0')}`;
     onChange(dStr);
-    onToggle(false);
+    safeToggle(false);
   };
 
   const handlePresetWeekend = (e) => {
@@ -141,12 +171,11 @@ export default function DatePickerSelect({
     nextSat.setDate(nextSat.getDate() + diff);
     const dStr = `${nextSat.getFullYear()}-${String(nextSat.getMonth() + 1).padStart(2, '0')}-${String(nextSat.getDate()).padStart(2, '0')}`;
     onChange(dStr);
-    onToggle(false);
+    safeToggle(false);
   };
 
   const handlePresetMuhurtham = (e) => {
     e.stopPropagation();
-    // Find next auspicious day in current or next month
     const curDay = today.getDate();
     const nextAusp = AUSPICIOUS_DAYS.find(d => d >= curDay) || AUSPICIOUS_DAYS[0];
     let targetYear = viewYear;
@@ -157,7 +186,7 @@ export default function DatePickerSelect({
     }
     const dStr = `${targetYear}-${String(targetMonth + 1).padStart(2, '0')}-${String(nextAusp).padStart(2, '0')}`;
     onChange(dStr);
-    onToggle(false);
+    safeToggle(false);
   };
 
   const handleClearDate = (e) => {
@@ -167,12 +196,15 @@ export default function DatePickerSelect({
 
   // Formatted Label Display
   const getFormattedDisplay = () => {
-    if (!value) return lang === 'ta' ? 'தேதியைத் தேர்ந்தெடுக்கவும்' : 'Select Date';
-    const [y, m, d] = value.split('-');
+    if (!value) return placeholder || (lang === 'ta' ? 'தேதியைத் தேர்ந்தெடுக்கவும்' : 'Select Date');
+    const parts = value.split('-');
+    if (parts.length !== 3) return value;
+    const [y, m, d] = parts;
     const mNum = parseInt(m, 10) - 1;
     const dateObj = new Date(parseInt(y, 10), mNum, parseInt(d, 10));
+    if (isNaN(dateObj.getTime())) return value;
     const dayName = daysOfWeekEn[dateObj.getDay()];
-    const monthShort = monthNamesEn[mNum].substring(0, 3);
+    const monthShort = monthNamesEn[mNum] ? monthNamesEn[mNum].substring(0, 3) : '';
     return `${dayName}, ${parseInt(d, 10)} ${monthShort} ${y}`;
   };
 
@@ -192,7 +224,7 @@ export default function DatePickerSelect({
       className={`search-field date-select-container ${isOpen ? 'active-field' : ''}`}
       onClick={(e) => {
         e.stopPropagation();
-        onToggle();
+        safeToggle();
       }}
     >
       <div className="field-label-row">
@@ -225,7 +257,7 @@ export default function DatePickerSelect({
         </div>
       </div>
 
-      {/* LUXURY NEXT-GEN CALENDAR POPOVER */}
+      {/* LUXURY CALENDAR POPOVER */}
       {isOpen && (
         <div className="luxury-calendar-popover" onClick={(e) => e.stopPropagation()}>
           {/* Preset Quick Actions */}
@@ -283,7 +315,7 @@ export default function DatePickerSelect({
                   onClick={(e) => {
                     e.stopPropagation();
                     onChange(cDay.dateStr);
-                    onToggle(false);
+                    safeToggle(false);
                   }}
                   title={cDay.isAuspicious ? 'Subha Muhurtham Date' : ''}
                 >
@@ -305,7 +337,7 @@ export default function DatePickerSelect({
                 className="btn-apply-date"
                 onClick={(e) => {
                   e.stopPropagation();
-                  onToggle(false);
+                  safeToggle(false);
                 }}
               >
                 {lang === 'ta' ? 'உறுதி செய்' : 'Apply'}

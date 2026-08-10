@@ -158,8 +158,9 @@ export default function FeaturedMahals() {
   };
 
   const handleNavigate = (slug) => {
-    const target = document.querySelector('#venues');
-    if (target) target.scrollIntoView({ behavior: 'smooth' });
+    window.history.pushState({}, '', `/mahal/${slug}`);
+    window.dispatchEvent(new Event('popstate'));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const activeMahal = MAHALS[activeIndex];
