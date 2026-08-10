@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useLanguage } from '../context/LanguageContext';
+import SearchSelect from './SearchSelect';
+import DatePickerSelect from './DatePickerSelect';
 import './Hero.css';
 
 const HERO_IMAGES = [
@@ -64,15 +66,26 @@ export default function Hero() {
     });
   }, []);
 
-  // Close dropdown on outside click
+  // Close dropdown on outside click or ESC key
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (searchWidgetRef.current && !searchWidgetRef.current.contains(e.target)) {
         setOpenDropdown(null);
       }
     };
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setOpenDropdown(null);
+      }
+    };
+
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const goToSlide = useCallback((nextIndex) => {
@@ -109,9 +122,12 @@ export default function Hero() {
     setIsSearching(true);
     setTimeout(() => {
       setIsSearching(false);
-      const target = document.querySelector('#featured');
-      if (target) target.scrollIntoView({ behavior: 'smooth' });
-    }, 800);
+      const locSlug = searchData.location === 'All Areas' ? '' : `/${searchData.location.toLowerCase().replace(/\s+/g, '-')}`;
+      const targetPath = `/explore${locSlug}`;
+      window.history.pushState({}, '', targetPath);
+      window.dispatchEvent(new Event('popstate'));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 600);
   };
 
   const slidesData = t('hero.slides') || [];
@@ -200,155 +216,74 @@ export default function Hero() {
           <div className="glass-reflection-sweep" />
 
           {/* 1. LOCATION FIELD */}
-          <div
-            className={`search-field ${openDropdown === 'location' ? 'active-field' : ''}`}
-            onClick={() => setOpenDropdown(prev => prev === 'location' ? null : 'location')}
-          >
-            <div className="field-label-row">
-              <i className="fas fa-map-marker-alt" />
-              <span>{t('hero.search.location')}</span>
-              {searchData.location !== 'All Areas' && <span className="active-dot">•</span>}
-            </div>
-
-            <div className="field-value-row">
-              <span className="field-value">{getLocationDisplay()}</span>
-              <i className={`fas fa-chevron-down caret-icon ${openDropdown === 'location' ? 'rotated' : ''}`} />
-            </div>
-
-            {/* Custom Luxury Location Dropdown */}
-            {openDropdown === 'location' && (
-              <div className="custom-select-menu" onClick={e => e.stopPropagation()}>
-                {LOCATIONS.map(loc => {
-                  const isSelected = searchData.location === loc;
-                  const label = loc === 'All Areas' ? t('hero.search.allAreas') : loc;
-                  return (
-                    <div
-                      key={loc}
-                      className={`select-menu-item ${isSelected ? 'selected' : ''}`}
-                      onClick={() => handleChange('location', loc)}
-                    >
-                      <span>{label}</span>
-                      {isSelected && <i className="fas fa-check check-icon" />}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <SearchSelect
+            icon="fas fa-map-marker-alt"
+            label={t('hero.search.location')}
+            displayValue={getLocationDisplay()}
+            selectedValue={searchData.location}
+            options={LOCATIONS.map(loc => ({
+              val: loc,
+              label: loc === 'All Areas' ? t('hero.search.allAreas') : loc,
+            }))}
+            isOpen={openDropdown === 'location'}
+            onToggle={(state) => setOpenDropdown(state === false ? null : (prev => prev === 'location' ? null : 'location'))}
+            onChange={(val) => handleChange('location', val)}
+            hasActiveDot={searchData.location !== 'All Areas'}
+          />
 
           <div className="search-divider" />
 
           {/* 2. CAPACITY FIELD */}
-          <div
-            className={`search-field ${openDropdown === 'capacity' ? 'active-field' : ''}`}
-            onClick={() => setOpenDropdown(prev => prev === 'capacity' ? null : 'capacity')}
-          >
-            <div className="field-label-row">
-              <i className="fas fa-users" />
-              <span>{t('hero.search.capacity')}</span>
-              {searchData.capacity !== '200' && <span className="active-dot">•</span>}
-            </div>
-
-            <div className="field-value-row">
-              <span className="field-value">{getCapacityDisplay()}</span>
-              <i className={`fas fa-chevron-down caret-icon ${openDropdown === 'capacity' ? 'rotated' : ''}`} />
-            </div>
-
-            {/* Custom Luxury Capacity Dropdown */}
-            {openDropdown === 'capacity' && (
-              <div className="custom-select-menu" onClick={e => e.stopPropagation()}>
-                {[
-                  { val: '100', label: t('hero.search.upto100') },
-                  { val: '200', label: t('hero.search.upto200') },
-                  { val: '500', label: t('hero.search.upto500') },
-                  { val: '1000', label: t('hero.search.upto1000') },
-                  { val: '2000', label: t('hero.search.above1000') },
-                ].map(item => {
-                  const isSelected = searchData.capacity === item.val;
-                  return (
-                    <div
-                      key={item.val}
-                      className={`select-menu-item ${isSelected ? 'selected' : ''}`}
-                      onClick={() => handleChange('capacity', item.val)}
-                    >
-                      <span>{item.label}</span>
-                      {isSelected && <i className="fas fa-check check-icon" />}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <SearchSelect
+            icon="fas fa-users"
+            label={t('hero.search.capacity')}
+            displayValue={getCapacityDisplay()}
+            selectedValue={searchData.capacity}
+            options={[
+              { val: '100', label: t('hero.search.upto100') },
+              { val: '200', label: t('hero.search.upto200') },
+              { val: '500', label: t('hero.search.upto500') },
+              { val: '1000', label: t('hero.search.upto1000') },
+              { val: '2000', label: t('hero.search.above1000') },
+            ]}
+            isOpen={openDropdown === 'capacity'}
+            onToggle={(state) => setOpenDropdown(state === false ? null : (prev => prev === 'capacity' ? null : 'capacity'))}
+            onChange={(val) => handleChange('capacity', val)}
+            hasActiveDot={searchData.capacity !== '200'}
+          />
 
           <div className="search-divider" />
 
           {/* 3. BUDGET FIELD */}
-          <div
-            className={`search-field ${openDropdown === 'budget' ? 'active-field' : ''}`}
-            onClick={() => setOpenDropdown(prev => prev === 'budget' ? null : 'budget')}
-          >
-            <div className="field-label-row">
-              <i className="fas fa-wallet" />
-              <span>{t('hero.search.budget')}</span>
-              {searchData.budget !== '100000' && <span className="active-dot">•</span>}
-            </div>
-
-            <div className="field-value-row">
-              <span className="field-value">{getBudgetDisplay()}</span>
-              <i className={`fas fa-chevron-down caret-icon ${openDropdown === 'budget' ? 'rotated' : ''}`} />
-            </div>
-
-            {/* Custom Luxury Budget Dropdown */}
-            {openDropdown === 'budget' && (
-              <div className="custom-select-menu" onClick={e => e.stopPropagation()}>
-                {[
-                  { val: '50000', label: t('hero.search.under50k') },
-                  { val: '100000', label: t('hero.search.under1L') },
-                  { val: '200000', label: t('hero.search.under2L') },
-                  { val: '500000', label: t('hero.search.under5L') },
-                  { val: '1000000', label: t('hero.search.over5L') },
-                ].map(item => {
-                  const isSelected = searchData.budget === item.val;
-                  return (
-                    <div
-                      key={item.val}
-                      className={`select-menu-item ${isSelected ? 'selected' : ''}`}
-                      onClick={() => handleChange('budget', item.val)}
-                    >
-                      <span>{item.label}</span>
-                      {isSelected && <i className="fas fa-check check-icon" />}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <SearchSelect
+            icon="fas fa-wallet"
+            label={t('hero.search.budget')}
+            displayValue={getBudgetDisplay()}
+            selectedValue={searchData.budget}
+            options={[
+              { val: '50000', label: t('hero.search.under50k') },
+              { val: '100000', label: t('hero.search.under1L') },
+              { val: '200000', label: t('hero.search.under2L') },
+              { val: '500000', label: t('hero.search.under5L') },
+              { val: '1000000', label: t('hero.search.over5L') },
+            ]}
+            isOpen={openDropdown === 'budget'}
+            onToggle={(state) => setOpenDropdown(state === false ? null : (prev => prev === 'budget' ? null : 'budget'))}
+            onChange={(val) => handleChange('budget', val)}
+            hasActiveDot={searchData.budget !== '100000'}
+          />
 
           <div className="search-divider" />
 
           {/* 4. DATE FIELD */}
-          <div
-            className="search-field date-field-wrap"
-            onClick={handleDateFieldClick}
-          >
-            <div className="field-label-row">
-              <i className="far fa-calendar" />
-              <span>{t('hero.search.date')}</span>
-              {searchData.date && <span className="active-dot">•</span>}
-            </div>
-
-            <div className="field-value-row">
-              <span className="field-value">{getDateDisplay()}</span>
-              <input
-                ref={dateInputRef}
-                type="date"
-                id="search-date"
-                className="hidden-date-input"
-                value={searchData.date}
-                onChange={(e) => handleChange('date', e.target.value)}
-              />
-            </div>
-          </div>
+          <DatePickerSelect
+            label={t('hero.search.date')}
+            value={searchData.date}
+            onChange={(val) => handleChange('date', val)}
+            isOpen={openDropdown === 'date'}
+            onToggle={(state) => setOpenDropdown(state === false ? null : (prev => prev === 'date' ? null : 'date'))}
+            lang={lang}
+          />
 
           {/* SEARCH BUTTON */}
           <button

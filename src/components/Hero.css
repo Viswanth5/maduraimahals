@@ -8,7 +8,7 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: var(--emerald-deep);
+  background: #0a0a0a;
 }
 
 /* ── Carousel Container & Slides ── */
@@ -44,15 +44,15 @@
   }
 }
 
-/* ── Emerald Royale Overlay ── */
+/* ── Neutral Dark Overlay (No Green Tint) ── */
 .hero-overlay {
   position: absolute;
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(11, 59, 45, 0.75) 0%,
-    rgba(11, 59, 45, 0.50) 45%,
-    rgba(11, 59, 45, 0.85) 100%
+    rgba(10, 10, 10, 0.65) 0%,
+    rgba(0, 0, 0, 0.40) 45%,
+    rgba(10, 10, 10, 0.75) 100%
   );
   z-index: 2;
   pointer-events: none;
@@ -75,8 +75,9 @@
   z-index: 10;
   text-align: center;
   max-width: 900px;
-  padding: 130px 24px 140px;
+  padding: 110px 24px 180px;
   width: 100%;
+  overflow: visible !important;
 }
 
 .hero-text-wrapper {
@@ -92,8 +93,8 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  background: rgba(11, 59, 45, 0.7);
-  border: 1px solid rgba(212, 175, 55, 0.35);
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(212, 175, 55, 0.4);
   backdrop-filter: blur(12px);
   padding: 6px 18px;
   border-radius: var(--radius-full);
@@ -102,8 +103,9 @@
   font-weight: 600;
   letter-spacing: 2px;
   color: var(--champagne);
-  box-shadow: 0 4px 14px rgba(11, 59, 45, 0.3);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 }
+
 
 .hero-tradition-tag i {
   color: var(--champagne);
@@ -133,6 +135,7 @@
 /* ── ULTRA-LUXURIOUS GLASS SEARCH WIDGET ── */
 .hero-search {
   position: relative;
+  z-index: 20 !important;
   display: flex;
   align-items: center;
   background: rgba(255, 248, 238, 0.88);
@@ -145,8 +148,9 @@
   margin: 0 auto;
   box-shadow: 0 25px 70px rgba(11, 59, 45, 0.16), 0 0 1px rgba(212, 175, 55, 0.25);
   transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-  overflow: visible;
+  overflow: visible !important;
 }
+
 
 .hero-search:hover,
 .hero-search.has-open-dropdown {
@@ -331,9 +335,9 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background: var(--emerald);
+  background: linear-gradient(135deg, var(--champagne), var(--champagne-dark));
   color: var(--pure-white);
-  border: 1px solid rgba(212, 175, 55, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 18px;
   padding: 16px 28px;
   font-weight: 700;
@@ -342,14 +346,15 @@
   transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   white-space: nowrap;
   flex-shrink: 0;
-  box-shadow: 0 8px 24px rgba(15, 83, 64, 0.25);
+  box-shadow: 0 8px 24px rgba(212, 175, 55, 0.25);
   z-index: 5;
 }
 
 .search-btn:hover {
-  background: var(--emerald-light);
-  box-shadow: 0 12px 32px rgba(15, 83, 64, 0.35), 0 0 12px rgba(212, 175, 55, 0.3);
+  background: linear-gradient(135deg, var(--champagne-dark), var(--champagne));
+  box-shadow: 0 12px 32px rgba(212, 175, 55, 0.35);
 }
+
 
 .search-btn:active {
   transform: scale(0.98);

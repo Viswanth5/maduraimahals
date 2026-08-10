@@ -10,7 +10,7 @@ export default function Header() {
   const navItems = [
     { label: t('nav.featured'), href: '#featured' },
     { label: t('nav.categories'), href: '#categories' },
-    { label: t('nav.whyUs'), href: '#why-us' },
+    { label: t('nav.explore'), href: '/explore' },
     { label: t('nav.gallery'), href: '#venues' },
     { label: t('nav.testimonials'), href: '#testimonials' },
   ];
@@ -21,11 +21,30 @@ export default function Header() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const scrollTo = useCallback((href) => {
-    const el = document.querySelector(href);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const handleNavClick = useCallback((href, e) => {
+    if (e) e.preventDefault();
     setMobileOpen(false);
     document.body.style.overflow = '';
+
+    if (href.startsWith('/')) {
+      if (window.location.pathname !== href) {
+        window.history.pushState({}, '', href);
+        window.dispatchEvent(new Event('popstate'));
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      if (window.location.pathname !== '/') {
+        window.history.pushState({}, '', '/' + href);
+        window.dispatchEvent(new Event('popstate'));
+        setTimeout(() => {
+          const el = document.querySelector(href);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 100);
+      } else {
+        const el = document.querySelector(href);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
   }, []);
 
   const toggleMobile = useCallback(() => {
@@ -39,6 +58,15 @@ export default function Header() {
     setLang(lang === 'en' ? 'ta' : 'en');
   };
 
+  const handleLogoClick = (e) => {
+    e.preventDefault();
+    if (window.location.pathname !== '/') {
+      window.history.pushState({}, '', '/');
+      window.dispatchEvent(new Event('popstate'));
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <>
       {/* Mobile Menu Overlay */}
@@ -46,7 +74,9 @@ export default function Header() {
         <div className="mobile-overlay-bg" onClick={toggleMobile} />
         <nav className="mobile-nav">
           <div className="mobile-nav-header">
-            <div className="logo">Madurai<span>Mahals</span></div>
+            <div className="logo" onClick={handleLogoClick} style={{ cursor: 'pointer' }}>
+              Madurai<span>Mahals</span>
+            </div>
             <button className="mobile-close" onClick={toggleMobile} aria-label="Close menu">
               <i className="fas fa-times" />
             </button>
@@ -56,7 +86,7 @@ export default function Header() {
               key={item.href}
               href={item.href}
               className="mobile-nav-link"
-              onClick={(e) => { e.preventDefault(); scrollTo(item.href); }}
+              onClick={(e) => handleNavClick(item.href, e)}
             >
               {item.label}
             </a>
@@ -67,7 +97,7 @@ export default function Header() {
             <span>{t('nav.switchLang')}</span>
           </button>
 
-          <button className="btn-gold mobile-cta" onClick={() => scrollTo('#featured')}>
+          <button className="btn-gold mobile-cta" onClick={(e) => handleNavClick('#featured', e)}>
             {t('nav.bookNow')}
           </button>
         </nav>
@@ -76,7 +106,7 @@ export default function Header() {
       {/* Floating Glass Header */}
       <header className={`glass-header${scrolled ? ' scrolled' : ''}`} id="main-header">
         <div className="header-inner">
-          <a href="#" className="logo" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+          <a href="/" className="logo" onClick={handleLogoClick}>
             Madurai<span>Mahals</span>
           </a>
 
@@ -86,7 +116,7 @@ export default function Header() {
                 key={item.href}
                 href={item.href}
                 className="nav-link"
-                onClick={(e) => { e.preventDefault(); scrollTo(item.href); }}
+                onClick={(e) => handleNavClick(item.href, e)}
               >
                 {item.label}
               </a>
@@ -105,7 +135,7 @@ export default function Header() {
               <span className={lang === 'ta' ? 'active' : ''}>தமிழ்</span>
             </button>
 
-            <button className="btn-book-header" onClick={() => scrollTo('#featured')}>
+            <button className="btn-book-header" onClick={(e) => handleNavClick('#featured', e)}>
               {t('nav.bookNow')}
             </button>
 
@@ -122,3 +152,4 @@ export default function Header() {
     </>
   );
 }
+

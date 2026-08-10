@@ -8,115 +8,218 @@ gsap.registerPlugin(ScrollTrigger);
 
 const CATEGORIES = [
   {
+    id: 'wedding',
     icon: 'fas fa-ring',
-    title: 'Wedding Mahals',
-    count: '120+ Venues',
-    image: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=500&q=80',
-    color: '#0B3B2D',
+    titleEn: 'Wedding Mahals',
+    titleTa: 'திருமண மஹால்கள்',
+    countEn: '120+ Verified Venues',
+    countTa: '120+ சரிபார்க்கப்பட்ட மஹால்கள்',
+    image: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=600&q=80',
+    tagEn: 'Grand Palaces',
+    tagTa: 'அரண்மனை அரங்குகள்',
   },
   {
+    id: 'reception',
     icon: 'fas fa-champagne-glasses',
-    title: 'Reception',
-    count: '85+ Venues',
-    image: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=500&q=80',
-    color: '#D4AF37',
+    titleEn: 'Reception Halls',
+    titleTa: 'வரவேற்பு அரங்குகள்',
+    countEn: '85+ Premium Venues',
+    countTa: '85+ பிரீமியம் அரங்குகள்',
+    image: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=600&q=80',
+    tagEn: 'Luxury Banquets',
+    tagTa: 'ஆடம்பர மண்டபங்கள்',
   },
   {
+    id: 'engagement',
     icon: 'fas fa-gem',
-    title: 'Engagement',
-    count: '60+ Venues',
-    image: 'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?w=500&q=80',
-    color: '#0F5340',
+    titleEn: 'Engagement Mandapams',
+    titleTa: 'நிச்சயதார்த்த மண்டபங்கள்',
+    countEn: '60+ Boutique Venues',
+    countTa: '60+ சிறப்பு மண்டபங்கள்',
+    image: 'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?w=600&q=80',
+    tagEn: 'Intimate Spaces',
+    tagTa: 'அழகிய அரங்குகள்',
   },
   {
+    id: 'birthday',
     icon: 'fas fa-cake-candles',
-    title: 'Birthday',
-    count: '90+ Venues',
-    image: 'https://images.unsplash.com/photo-1478146059778-26028b07395a?w=500&q=80',
-    color: '#E5C96B',
+    titleEn: 'Birthday & Party Halls',
+    titleTa: 'பிறந்தநாள் & பார்ட்டி ஹால்கள்',
+    countEn: '90+ Celebration Venues',
+    countTa: '90+ கொண்டாட்ட அரங்குகள்',
+    image: 'https://images.unsplash.com/photo-1478146059778-26028b07395a?w=600&q=80',
+    tagEn: 'Mini Halls & Lawns',
+    tagTa: 'மினி ஹால்கள்',
   },
   {
+    id: 'conference',
     icon: 'fas fa-building',
-    title: 'Conference',
-    count: '40+ Venues',
-    image: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=500&q=80',
-    color: '#17704F',
+    titleEn: 'Corporate Conferences',
+    titleTa: 'கார்ப்பரேட் மாநாடுகள்',
+    countEn: '40+ Executive Venues',
+    countTa: '40+ கார்ப்பரேட் அரங்குகள்',
+    image: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=600&q=80',
+    tagEn: 'AV Enabled Arenas',
+    tagTa: 'நவீன வசதிகள்',
   },
   {
+    id: 'outdoor',
     icon: 'fas fa-tree',
-    title: 'Outdoor Venue',
-    count: '35+ Venues',
-    image: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=500&q=80',
-    color: '#B8941F',
+    titleEn: 'Outdoor Garden Lawns',
+    titleTa: 'வெளிப்புற புல்வெளி அரங்குகள்',
+    countEn: '35+ Scenic Lawns',
+    countTa: '35+ திறந்தவெளி அரங்குகள்',
+    image: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=600&q=80',
+    tagEn: 'Open Air Arenas',
+    tagTa: 'இயற்கை சூழல்',
   },
 ];
 
 export default function Categories() {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
+  const sectionRef = useRef(null);
   const headerRef = useRef(null);
-  const cardsRef = useRef([]);
+  const lineRef = useRef(null);
+  const trackRef = useRef(null);
 
   useEffect(() => {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return;
+
     const ctx = gsap.context(() => {
+      // 1. Header staggered GSAP entrance reveal
       if (headerRef.current) {
-        gsap.fromTo(headerRef.current,
-          { opacity: 0, y: 50 },
+        gsap.fromTo(
+          headerRef.current.children,
+          { opacity: 0, y: 30 },
           {
-            opacity: 1, y: 0, duration: 1, ease: 'power3.out',
-            scrollTrigger: { trigger: headerRef.current, start: 'top 85%' },
+            opacity: 1,
+            y: 0,
+            duration: 0.9,
+            stagger: 0.12,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: headerRef.current,
+              start: 'top 90%',
+            },
           }
         );
       }
 
-      cardsRef.current.forEach((el, i) => {
-        if (el) {
-          gsap.fromTo(el,
-            { opacity: 0, y: 50, scale: 0.95 },
-            {
-              opacity: 1, y: 0, scale: 1, duration: 0.8, ease: 'power3.out',
-              scrollTrigger: { trigger: el, start: 'top 88%' },
-              delay: i * 0.08,
-            }
-          );
-        }
-      });
-    });
+      // 2. Animated Gold Line Divider Expand
+      if (lineRef.current) {
+        gsap.fromTo(
+          lineRef.current,
+          { scaleX: 0 },
+          {
+            scaleX: 1,
+            duration: 0.85,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: lineRef.current,
+              start: 'top 90%',
+            },
+          }
+        );
+      }
+
+      // 3. Early Trigger Horizontal GSAP Motion
+      // Starts as soon as scrolling slightly above the section (top 95%)
+      // Scroll Down -> Moves completely Right to Left (0 -> -totalDistance)
+      // Scroll Up   -> Moves completely Left to Right (-totalDistance -> 0)
+      if (trackRef.current && sectionRef.current) {
+        const track = trackRef.current;
+        const containerWidth = track.parentElement?.clientWidth || window.innerWidth;
+        const totalDistance = Math.max(track.scrollWidth - containerWidth + 120, 350);
+
+        gsap.fromTo(
+          track,
+          { x: 0 },
+          {
+            x: -totalDistance,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top 95%',
+              end: 'bottom 10%',
+              scrub: 1,
+            },
+          }
+        );
+      }
+    }, sectionRef);
+
     return () => ctx.revert();
   }, []);
 
+  const handleCardClick = () => {
+    window.location.href = '/explore';
+  };
+
   return (
-    <section id="categories" className="section-pad categories-section">
+    <section id="categories" ref={sectionRef} className="categories-dark-section">
+      {/* South Indian Temple Arch Watermark Backdrop */}
+      <div className="categories-arch-watermark" />
+
+      {/* Radial Gold Ambient Glow */}
+      <div className="categories-gold-glow" />
+
       <div className="container">
-        <div ref={headerRef} style={{ textAlign: 'center', marginBottom: 'var(--space-7)' }}>
-          <p className="section-label center">{t('categories.label')}</p>
-          <h2 className="section-title" style={{ marginBottom: '16px' }}>
+        {/* Editorial Header */}
+        <div ref={headerRef} className="categories-intro-header">
+          <span className="categories-eyebrow">
+            <i className="fas fa-crown" /> {t('categories.label')}
+          </span>
+
+          <h2 className="categories-headline">
             {t('categories.title')}
           </h2>
-          <p className="section-sub" style={{ margin: '0 auto' }}>
+
+          <p className="categories-subtitle">
             {t('categories.sub')}
           </p>
-        </div>
 
-        <div className="categories-grid">
-          {CATEGORIES.map((cat, i) => (
+          <div ref={lineRef} className="categories-gold-divider" />
+        </div>
+      </div>
+
+      {/* Single-Line Compact Category Cards Horizontal Rail Track */}
+      <div className="categories-track-viewport">
+        <div className="categories-single-line-track" ref={trackRef}>
+          {CATEGORIES.map((cat) => (
             <div
-              className="category-card"
-              key={cat.title}
-              ref={el => { cardsRef.current[i] = el; }}
+              className="category-luxury-card"
+              key={cat.id}
+              tabIndex={0}
+              role="button"
+              onClick={handleCardClick}
+              onKeyDown={(e) => { if (e.key === 'Enter') handleCardClick(); }}
             >
-              <div className="category-image">
-                <img src={cat.image} alt={cat.title} loading="lazy" />
-                <div className="category-overlay" />
+              <div className="category-image-wrap">
+                <img src={cat.image} alt={lang === 'ta' ? cat.titleTa : cat.titleEn} loading="lazy" />
+                <div className="category-dark-overlay" />
               </div>
-              <div className="category-content">
-                <div className="category-icon" style={{ background: cat.color }}>
+
+              {/* Tag Badge Top Left */}
+              <span className="category-tag-badge">
+                {lang === 'ta' ? cat.tagTa : cat.tagEn}
+              </span>
+
+              {/* Glass Arrow Button Top Right */}
+              <div className="category-action-arrow">
+                <i className="fas fa-arrow-right" />
+              </div>
+
+              <div className="category-luxury-content">
+                <div className="category-icon-badge">
                   <i className={cat.icon} />
                 </div>
-                <h3 className="category-title">{cat.title}</h3>
-                <span className="category-count">{cat.count}</span>
-              </div>
-              <div className="category-arrow">
-                <i className="fas fa-arrow-right" />
+                <h3 className="category-luxury-title">
+                  {lang === 'ta' ? cat.titleTa : cat.titleEn}
+                </h3>
+                <span className="category-luxury-count">
+                  {lang === 'ta' ? cat.countTa : cat.countEn}
+                </span>
               </div>
             </div>
           ))}

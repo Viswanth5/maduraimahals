@@ -1,0 +1,121 @@
+/* ══════════════════════════════════════════════════════════
+   EMERALD ROYALE — CUSTOM SEARCH DROPDOWN STACKING & OVERFLOW
+══════════════════════════════════════════════════════════ */
+
+/* Ensure search field containers allow floating dropdowns */
+.search-field {
+  position: relative;
+  z-index: 1;
+  overflow: visible !important;
+  outline: none;
+}
+
+/* Active search field gets elevated z-index above all other fields & search buttons */
+.search-field.active-field {
+  position: relative;
+  z-index: 100 !important;
+}
+
+.search-field:focus-visible {
+  box-shadow: 0 0 0 2px var(--champagne-dark);
+}
+
+/* ── FLOATING DROPDOWN MENU ── */
+.custom-select-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  width: 100%;
+  min-width: 220px;
+  max-height: 320px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: rgba(255, 248, 238, 0.97);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(212, 175, 55, 0.22);
+  border-radius: 16px;
+  padding: 8px;
+  box-shadow: 0 20px 60px rgba(11, 59, 45, 0.18), 0 0 16px rgba(212, 175, 55, 0.15);
+  z-index: 1000 !important;
+  animation: dropdownEntrance 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Open upward fallback when near bottom of viewport */
+.custom-select-menu.open-upward {
+  top: auto;
+  bottom: calc(100% + 10px);
+  animation: dropdownEntranceUpward 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes dropdownEntrance {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dropdownEntranceUpward {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── SLIM EMERALD ROYALE SCROLLBAR ── */
+.custom-select-menu::-webkit-scrollbar {
+  width: 5px;
+}
+
+.custom-select-menu::-webkit-scrollbar-track {
+  background: rgba(11, 59, 45, 0.04);
+  border-radius: 4px;
+}
+
+.custom-select-menu::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--champagne-dark), var(--emerald-light));
+  border-radius: 4px;
+}
+
+.custom-select-menu::-webkit-scrollbar-thumb:hover {
+  background: var(--champagne);
+}
+
+/* ── DROPDOWN ITEMS ── */
+.select-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  z-index: 1001;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.select-menu-item:hover,
+.select-menu-item.highlighted {
+  background: rgba(212, 175, 55, 0.12);
+  color: var(--text-primary);
+}
+
+.select-menu-item.selected {
+  background: linear-gradient(135deg, var(--champagne-dark), #9E7D17);
+  color: var(--pure-white);
+}
+
+.select-menu-item.selected .check-icon {
+  color: var(--pure-white);
+}
+

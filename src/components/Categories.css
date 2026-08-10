@@ -1,153 +1,299 @@
-/* ══════════════════════════════════════════
-   LUXURY CATEGORIES — EMERALD ROYALE
-══════════════════════════════════════════ */
-.categories-section {
-  background: var(--cream-warm);
-}
+/* ══════════════════════════════════════════════════════════
+   CELEBRATION CATEGORIES — COMPACT SINGLE-LINE HORIZONTAL TRACK
+   Deep Black #090b0a · Champagne Gold #D4AF37 · GSAP Scrub
+══════════════════════════════════════════════════════════ */
 
-.categories-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-3);
-  margin-top: var(--space-7);
-}
-
-.category-card {
+.categories-dark-section {
+  background-color: #090b0a;
+  color: var(--cream);
+  padding: 100px 0 115px;
   position: relative;
-  border-radius: var(--radius-lg);
   overflow: hidden;
-  height: 220px;
-  cursor: pointer;
-  transition: all var(--duration-slow) var(--ease-out);
+  border-top: 1px solid rgba(212, 175, 55, 0.18);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.18);
 }
 
-.category-card:hover {
-  transform: translateY(-6px);
-  box-shadow: var(--shadow-xl);
-}
-
-.category-image {
+/* South Indian Arch Vector Line-Art Watermark Backdrop */
+.categories-arch-watermark {
   position: absolute;
   inset: 0;
+  pointer-events: none;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg width='160' height='160' viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M80 0 C110 40 140 60 160 80 C140 100 110 120 80 160 C50 120 20 100 0 80 C20 60 50 40 80 0 Z' fill='none' stroke='%23D4AF37' stroke-width='1.5'/%3E%3Ccircle cx='80' cy='80' r='20' fill='none' stroke='%230F5340' stroke-width='1'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 160px 160px;
 }
 
-.category-image img {
+/* Radial Gold Ambient Glow Overlay */
+.categories-gold-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 20%,
+    rgba(212, 175, 55, 0.12),
+    transparent 55%
+  );
+}
+
+/* ── EDITORIAL INTRO HEADER ── */
+.categories-intro-header {
+  text-align: center;
+  max-width: 800px;
+  margin: 0 auto 48px;
+  position: relative;
+  z-index: 2;
+}
+
+.categories-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--champagne);
+  background: rgba(212, 175, 55, 0.08);
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  padding: 6px 18px;
+  border-radius: var(--radius-full);
+  margin-bottom: 20px;
+}
+
+.categories-headline {
+  font-family: var(--font-serif);
+  font-size: clamp(2.3rem, 4.8vw, 4rem);
+  font-weight: 700;
+  color: var(--pure-white);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin-bottom: 14px;
+}
+
+.categories-subtitle {
+  font-size: 1.02rem;
+  color: rgba(255, 248, 238, 0.8);
+  font-weight: 300;
+  line-height: 1.7;
+  max-width: 600px;
+  margin: 0 auto 20px;
+}
+
+.categories-gold-divider {
+  width: 80px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--champagne), transparent);
+  margin: 0 auto;
+  transform-origin: center center;
+}
+
+/* ── SINGLE-LINE HORIZONTAL TRACK VIEWPORT ── */
+.categories-track-viewport {
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+  z-index: 2;
+  padding: 10px 0 15px;
+}
+
+.categories-single-line-track {
+  display: flex;
+  gap: 20px;
+  width: max-content;
+  align-items: center;
+  padding-left: max(24px, calc((100vw - 1200px) / 2));
+  padding-right: 48px;
+  will-change: transform;
+}
+
+/* ── INDIVIDUAL COMPACT LUXURY CATEGORY CARD (240px x 240px) ── */
+.category-luxury-card {
+  flex: 0 0 240px;
+  width: 240px;
+  height: 240px;
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  cursor: pointer;
+  background: #111413;
+  border: 1.5px solid rgba(212, 175, 55, 0.22);
+  box-shadow: 0 14px 35px rgba(0, 0, 0, 0.4);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  outline: none;
+  will-change: transform, border-color;
+}
+
+.category-luxury-card:focus-visible {
+  box-shadow: 0 0 0 2px var(--champagne);
+}
+
+.category-luxury-card:hover {
+  transform: translateY(-6px) scale(1.02);
+  border-color: rgba(212, 175, 55, 0.55);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6), 0 0 20px rgba(212, 175, 55, 0.22);
+}
+
+/* Background Image & Dark Gradient Overlay */
+.category-image-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.category-image-wrap img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.8s var(--ease-out);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 
-.category-card:hover .category-image img {
-  transform: scale(1.1);
+.category-luxury-card:hover .category-image-wrap img {
+  transform: scale(1.08);
 }
 
-.category-overlay {
+.category-dark-overlay {
   position: absolute;
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(11, 59, 45, 0.1) 0%,
-    rgba(11, 59, 45, 0.75) 100%
+    rgba(9, 11, 10, 0.15) 0%,
+    rgba(9, 11, 10, 0.6) 50%,
+    rgba(9, 11, 10, 0.95) 100%
   );
-  transition: background var(--duration-normal);
+  transition: opacity 0.4s ease;
 }
 
-.category-card:hover .category-overlay {
+.category-luxury-card:hover .category-dark-overlay {
   background: linear-gradient(
     180deg,
-    rgba(11, 59, 45, 0.15) 0%,
-    rgba(11, 59, 45, 0.85) 100%
+    rgba(9, 11, 10, 0.1) 0%,
+    rgba(9, 11, 10, 0.45) 40%,
+    rgba(9, 11, 10, 0.98) 100%
   );
 }
 
-.category-content {
+/* Tag Badge Top Left */
+.category-tag-badge {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--champagne-light);
+  background: rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  z-index: 4;
+}
+
+/* Glass Arrow Button Top Right */
+.category-action-arrow {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(212, 175, 55, 0.15);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--champagne);
+  font-size: 0.78rem;
+  z-index: 4;
+  transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.category-luxury-card:hover .category-action-arrow {
+  background: var(--champagne);
+  color: var(--emerald-deep);
+  transform: translateX(3px);
+  box-shadow: 0 6px 18px rgba(212, 175, 55, 0.35);
+}
+
+/* Card Content Bottom */
+.category-luxury-content {
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
-  padding: var(--space-3);
-  z-index: 2;
+  padding: 18px 16px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
 }
 
-.category-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-sm);
+.category-icon-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--champagne);
+  color: var(--emerald-deep);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: var(--space-2);
-  transition: transform var(--duration-normal) var(--ease-out);
-  background: var(--champagne) !important;
+  font-size: 1rem;
+  margin-bottom: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.category-card:hover .category-icon {
-  transform: scale(1.1);
+.category-luxury-card:hover .category-icon-badge {
+  transform: scale(1.08);
 }
 
-.category-icon i {
-  color: var(--emerald-deep);
-  font-size: 1.1rem;
-}
-
-.category-title {
+.category-luxury-title {
   font-family: var(--font-serif);
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-size: 1.15rem;
+  font-weight: 700;
   color: var(--pure-white);
-  margin-bottom: 4px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
 }
 
-.category-count {
-  font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.6);
+.category-luxury-count {
+  font-size: 0.78rem;
+  color: rgba(255, 248, 238, 0.75);
   font-weight: 400;
 }
 
-.category-arrow {
-  position: absolute;
-  top: var(--space-3);
-  right: var(--space-3);
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: rgba(212, 175, 55, 0.2);
-  backdrop-filter: blur(8px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2;
-  transition: all var(--duration-normal) var(--ease-out);
-  opacity: 0;
-  transform: translateX(-8px);
-}
-
-.category-card:hover .category-arrow {
-  opacity: 1;
-  transform: translateX(0);
-}
-
-.category-arrow i {
-  color: var(--champagne-light);
-  font-size: 0.8rem;
-}
-
-/* ── Responsive ── */
-@media (max-width: 1024px) {
-  .categories-grid {
-    grid-template-columns: repeat(2, 1fr);
+/* ── REDUCED MOTION OVERRIDE ── */
+@media (prefers-reduced-motion: reduce) {
+  .category-luxury-card,
+  .category-image-wrap img,
+  .category-action-arrow,
+  .category-icon-badge {
+    transition: opacity 0.3s ease !important;
+    transform: none !important;
   }
 }
 
-@media (max-width: 600px) {
-  .categories-grid {
-    grid-template-columns: 1fr;
-    max-width: 420px;
-    margin: var(--space-7) auto 0;
+/* ── RESPONSIVE OVERRIDES ── */
+@media (max-width: 768px) {
+  .categories-dark-section {
+    padding: 70px 0 85px;
   }
-
-  .category-card {
-    height: 180px;
+  .category-luxury-card {
+    flex: 0 0 210px;
+    width: 210px;
+    height: 210px;
+  }
+  .categories-headline {
+    font-size: 2rem;
   }
 }

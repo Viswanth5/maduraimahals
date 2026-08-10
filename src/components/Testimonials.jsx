@@ -59,29 +59,52 @@ export default function Testimonials() {
   const swiperRef = useRef(null);
 
   useEffect(() => {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return;
+
     const ctx = gsap.context(() => {
+      // Header staggered reveal
       if (headerRef.current) {
-        gsap.fromTo(headerRef.current,
-          { opacity: 0, y: 50 },
+        gsap.fromTo(
+          headerRef.current.children,
+          { opacity: 0, y: 35 },
           {
-            opacity: 1, y: 0, duration: 1, ease: 'power3.out',
-            scrollTrigger: { trigger: headerRef.current, start: 'top 85%' },
+            opacity: 1,
+            y: 0,
+            duration: 0.9,
+            stagger: 0.12,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: headerRef.current,
+              start: 'top 85%',
+            },
           }
         );
       }
 
+      // Swiper container smooth entrance
       if (swiperRef.current) {
-        gsap.fromTo(swiperRef.current,
-          { opacity: 0, y: 50 },
+        gsap.fromTo(
+          swiperRef.current,
+          { opacity: 0, y: 45, scale: 0.97 },
           {
-            opacity: 1, y: 0, duration: 1, ease: 'power3.out',
-            scrollTrigger: { trigger: swiperRef.current, start: 'top 88%' },
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 1,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: swiperRef.current,
+              start: 'top 88%',
+            },
           }
         );
       }
     });
+
     return () => ctx.revert();
   }, []);
+
 
   return (
     <section id="testimonials" className="section-pad testi-section">
