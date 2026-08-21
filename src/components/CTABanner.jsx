@@ -34,7 +34,6 @@ export default function CTABanner() {
 
   return (
     <section className="cta-banner" ref={sectionRef}>
-      <div className="cta-glow" />
       <div className="cta-content">
         <h2 ref={h2Ref}>
           {t('cta.title')}

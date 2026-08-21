@@ -24,6 +24,22 @@ const LOCATIONS = [
   'Bypass Road',
 ];
 
+const PURPOSE_OPTIONS = [
+  { val: 'any', labelEn: 'Any Purpose', labelTa: 'அனைத்து நிகழ்வுகள்' },
+  { val: 'wedding', labelEn: 'Wedding', labelTa: 'திருமணம்' },
+  { val: 'reception', labelEn: 'Reception', labelTa: 'வரவேற்பு' },
+  { val: 'engagement', labelEn: 'Engagement', labelTa: 'நிச்சயதார்த்தம்' },
+  { val: 'birthday', labelEn: 'Birthday Party', labelTa: 'பிறந்தநாள் விழா' },
+  { val: 'family', labelEn: 'Family Function', labelTa: 'குடும்ப விழா' },
+  { val: 'conference', labelEn: 'Conference', labelTa: 'மாநாடு' },
+  { val: 'meeting', labelEn: 'Business Meeting', labelTa: 'வணிக சந்திப்பு' },
+  { val: 'corporate', labelEn: 'Corporate Event', labelTa: 'நிறுவன நிகழ்ச்சி' },
+  { val: 'seminar', labelEn: 'Seminar / Workshop', labelTa: 'கருத்தரங்கு' },
+  { val: 'baby_shower', labelEn: 'Baby Shower', labelTa: 'வளைகாப்பு' },
+  { val: 'cultural', labelEn: 'Cultural Event', labelTa: 'கலாச்சார நிகழ்வு' },
+  { val: 'other', labelEn: 'Other Event', labelTa: 'மற்ற நிகழ்வுகள்' },
+];
+
 export default function Hero() {
   const { lang, t } = useLanguage();
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -32,6 +48,7 @@ export default function Hero() {
     location: 'All Areas',
     capacity: 'any',
     budget: 'any',
+    purpose: 'any',
     date: '',
   });
 
@@ -41,22 +58,6 @@ export default function Hero() {
 
   const timerRef = useRef(null);
   const searchWidgetRef = useRef(null);
-  const dateInputRef = useRef(null);
-
-  const handleDateFieldClick = () => {
-    setOpenDropdown(null);
-    if (dateInputRef.current) {
-      if (typeof dateInputRef.current.showPicker === 'function') {
-        try {
-          dateInputRef.current.showPicker();
-        } catch {
-          dateInputRef.current.focus();
-        }
-      } else {
-        dateInputRef.current.focus();
-      }
-    }
-  };
 
   // Preload images
   useEffect(() => {
@@ -98,28 +99,22 @@ export default function Hero() {
   }, [animating]);
 
   const nextSlide = useCallback(() => {
-    const next = (currentSlide + 1) % HERO_IMAGES.length;
-    goToSlide(next);
+    goToSlide((currentSlide + 1) % HERO_IMAGES.length);
   }, [currentSlide, goToSlide]);
 
   useEffect(() => {
-    timerRef.current = setInterval(() => {
-      nextSlide();
-    }, 8000);
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
+    timerRef.current = setInterval(nextSlide, 5500);
+    return () => clearInterval(timerRef.current);
   }, [nextSlide]);
 
   const handleChange = (field, value) => {
     setSearchData(prev => ({ ...prev, [field]: value }));
-    setOpenDropdown(null);
   };
 
-  const handleSearch = (e) => {
-    if (e) e.preventDefault();
-    if (isSearching) return;
+  const handleSearch = () => {
     setIsSearching(true);
+    setOpenDropdown(null);
+
     setTimeout(() => {
       setIsSearching(false);
       const params = new URLSearchParams();
@@ -132,6 +127,9 @@ export default function Hero() {
       if (searchData.budget && searchData.budget !== 'any') {
         params.set('budget', searchData.budget);
       }
+      if (searchData.purpose && searchData.purpose !== 'any') {
+        params.set('purpose', searchData.purpose);
+      }
       if (searchData.date) {
         params.set('date', searchData.date);
       }
@@ -141,7 +139,7 @@ export default function Hero() {
       window.history.pushState({}, '', targetPath);
       window.dispatchEvent(new Event('popstate'));
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, 400);
+    }, 300);
   };
 
   const slidesData = t('hero.slides') || [];
@@ -175,11 +173,10 @@ export default function Hero() {
     }
   };
 
-  const getDateDisplay = () => {
-    if (!searchData.date) return lang === 'ta' ? 'தேதியைத் தேர்ந்தெடுக்கவும்' : 'Select Date';
-    const [y, m, d] = searchData.date.split('-');
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return `${parseInt(d)} ${months[parseInt(m) - 1]} ${y}`;
+  const getPurposeDisplay = () => {
+    const item = PURPOSE_OPTIONS.find(p => p.val === searchData.purpose);
+    if (!item || item.val === 'any') return lang === 'ta' ? 'அனைத்து நிகழ்வுகள்' : 'Any Purpose';
+    return lang === 'ta' ? item.labelTa : item.labelEn;
   };
 
   return (
@@ -221,7 +218,7 @@ export default function Hero() {
           </p>
         </div>
 
-        {/* EXACT EXPLORE MAHALS SEARCH CONTROLS ON HOME PAGE */}
+        {/* ── BALANCED SEARCH CONTROLS ON HOME PAGE ── */}
         <div
           ref={searchWidgetRef}
           className={`explore-search-controls ${openDropdown ? 'has-dropdown-open' : ''}`}
@@ -288,7 +285,25 @@ export default function Hero() {
 
           <div className="explore-search-divider" />
 
-          {/* 4. DATE FIELD */}
+          {/* 4. PURPOSE FIELD */}
+          <SearchSelect
+            icon="fas fa-calendar-check"
+            label={t('hero.search.purpose') || (lang === 'ta' ? 'நிகழ்வு' : 'Purpose')}
+            displayValue={getPurposeDisplay()}
+            selectedValue={searchData.purpose}
+            options={PURPOSE_OPTIONS.map(opt => ({
+              val: opt.val,
+              label: lang === 'ta' ? opt.labelTa : opt.labelEn,
+            }))}
+            isOpen={openDropdown === 'purpose'}
+            onToggle={(state) => setOpenDropdown(state === false ? null : (prev => prev === 'purpose' ? null : 'purpose'))}
+            onChange={(val) => handleChange('purpose', val)}
+            hasActiveDot={searchData.purpose !== 'any'}
+          />
+
+          <div className="explore-search-divider" />
+
+          {/* 5. DATE FIELD (CONTAINED OVERLAY) */}
           <DatePickerSelect
             label={t('hero.search.date')}
             value={searchData.date}
@@ -298,7 +313,7 @@ export default function Hero() {
             lang={lang}
           />
 
-          {/* SEARCH BUTTON */}
+          {/* 6. SEARCH BUTTON */}
           <button
             className="explore-submit-btn"
             onClick={handleSearch}
@@ -338,7 +353,7 @@ export default function Hero() {
             <div className="trust-avatar" style={{ background: '#D4AF37' }}>K</div>
             <div className="trust-avatar" style={{ background: '#17704F' }}>R</div>
           </div>
-          <span>{t('hero.trust')}</span>
+          <span className="trust-text">{t('hero.trust')}</span>
         </div>
       </div>
     </section>

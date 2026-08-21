@@ -1,7 +1,11 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useLanguage } from '../context/LanguageContext';
+import { useVenue } from '../context/VenueContext';
+import { useAuth } from '../auth/AuthContext';
+import { createSupabaseBooking } from '../auth/authService';
 import { getMahalBySlug } from '../data/mahals';
 import EventConfiguratorModal from './EventConfiguratorModal';
+import AuthModal from './auth/AuthModal';
 import './BookingReviewPage.css';
 
 export default function BookingReviewPage({ slug }) {
@@ -216,15 +220,149 @@ export default function BookingReviewPage({ slug }) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Submit Request Form
+  const { addBooking, bookings, updateBookingStatus, sendMessage } = useVenue();
+  const { user, profile, isAuthenticated } = useAuth();
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [submittingBooking, setSubmittingBooking] = useState(false);
+
+  // Auto-fill customer details from authenticated user
+  useEffect(() => {
+    if (profile) {
+      if (!fullName && profile.full_name) setFullName(profile.full_name);
+      if (!phone && profile.phone) setPhone(profile.phone);
+      if (!email && profile.email) setEmail(profile.email);
+    } else if (user) {
+      if (!email && user.email) setEmail(user.email);
+      if (!fullName && user.user_metadata?.full_name) setFullName(user.user_metadata.full_name);
+    }
+  }, [profile, user]);
+
+  // Execute actual booking submission
+  const performBookingSubmit = async (authenticatedUser = user) => {
+    setSubmittingBooking(true);
+    const bookingRefId = `MM-${Math.floor(100000 + Math.random() * 900000)}`;
+
+    const newBookingObj = {
+      id: bookingRefId,
+      bookingRef: bookingRefId,
+      customerId: authenticatedUser?.id || null,
+      mahalId: mahal.id,
+      mahalSlug: mahal.slug,
+      customerName: fullName.trim() || profile?.full_name || 'Guest Customer',
+      customerPhone: phone.trim() || profile?.phone || '',
+      customerEmail: email.trim() || authenticatedUser?.email || '',
+      customerCity: 'Madurai',
+      eventType: bookingData.selectedEvents?.join(' + ') || 'Wedding',
+      selectedEvents: bookingData.selectedEvents || ['Wedding'],
+      startDate: bookingData.startDate,
+      endDate: bookingData.endDate,
+      eventDaysCount: eventDaysCount,
+      guests: Number(bookingData.guests),
+      guestBreakdown: bookingData.guestBreakdown || { Wedding: bookingData.guests },
+      roomsRequired: config.includedRoomsCount + (bookingData.selectedExtraRooms || 0),
+      selectedExtraRooms: bookingData.selectedExtraRooms || 0,
+      roomNightsCount: roomNightsCount,
+      cateringChoice: bookingData.cateringChoice,
+      selectedCateringPkgId: bookingData.selectedCateringPkgId,
+      cateringPackageName: costs.cateringLabel,
+      cateringPerPerson: bookingData.cateringChoice === 'in_house' ? (config.catering?.packages?.find(p => p.id === bookingData.selectedCateringPkgId)?.pricePerPerson || 450) : 0,
+      decorChoice: bookingData.decorChoice,
+      selectedDecorPkgId: bookingData.selectedDecorPkgId,
+      decorPackageName: costs.decorLabel,
+      decorPrice: costs.decorCost,
+      musicChoice: bookingData.musicChoice,
+      musicPackageName: costs.musicLabel,
+      musicPrice: costs.musicCost,
+      dailySchedules: bookingData.dailySchedules,
+      specialNotes: specialNotes,
+      customerEstimatedTotal: costs.estimatedTotal,
+      ownerFinalQuote: costs.estimatedTotal,
+      isQuoteAdjusted: false,
+      priceAdjustmentReason: '',
+      customerAcceptedAdjustedQuote: false,
+      status: 'New Request',
+      paidAmount: 0,
+      pendingAmount: costs.estimatedTotal,
+      advanceDepositPercent: config.advanceDepositPercent || 25,
+      advanceRequired: costs.advanceRequired,
+      financialBreakdown: {
+        hallRental: costs.hallRental,
+        extraRoomsCost: costs.extraRoomsCost,
+        cateringCost: costs.cateringCost,
+        decorCost: costs.decorCost,
+        musicCost: costs.musicCost,
+        subtotal: costs.subtotal,
+        tax: costs.tax,
+        total: costs.estimatedTotal
+      },
+      requestDate: new Date().toLocaleDateString('en-GB') + ' ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      source: 'MaduraiMahals Online'
+    };
+
+    // Save in context
+    const saved = addBooking(newBookingObj);
+    setBookingReference(saved.id || bookingRefId);
+
+    // Save to Supabase database
+    try {
+      await createSupabaseBooking({
+        booking_ref: bookingRefId,
+        customer_id: authenticatedUser?.id || null,
+        mahal_slug: mahal.slug,
+        customer_name: fullName.trim() || profile?.full_name || 'Guest Customer',
+        customer_phone: phone.trim() || profile?.phone || '',
+        customer_email: email.trim() || authenticatedUser?.email || '',
+        customer_city: 'Madurai',
+        event_type: bookingData.selectedEvents?.join(' + ') || 'Wedding',
+        selected_events: bookingData.selectedEvents || ['Wedding'],
+        start_date: bookingData.startDate,
+        end_date: bookingData.endDate,
+        event_days_count: eventDaysCount,
+        guests: Number(bookingData.guests),
+        guest_breakdown: bookingData.guestBreakdown || { Wedding: bookingData.guests },
+        rooms_required: config.includedRoomsCount + (bookingData.selectedExtraRooms || 0),
+        selected_extra_rooms: bookingData.selectedExtraRooms || 0,
+        room_nights_count: roomNightsCount,
+        catering_choice: bookingData.cateringChoice,
+        selected_catering_pkg_id: bookingData.selectedCateringPkgId,
+        catering_package_name: costs.cateringLabel,
+        catering_per_person: bookingData.cateringChoice === 'in_house' ? (config.catering?.packages?.find(p => p.id === bookingData.selectedCateringPkgId)?.pricePerPerson || 450) : 0,
+        decor_choice: bookingData.decorChoice,
+        selected_decor_pkg_id: bookingData.selectedDecorPkgId,
+        decor_package_name: costs.decorLabel,
+        decor_price: costs.decorCost,
+        music_choice: bookingData.musicChoice,
+        music_package_name: costs.musicLabel,
+        music_price: costs.musicCost,
+        daily_schedules: bookingData.dailySchedules,
+        special_notes: specialNotes,
+        customer_estimated_total: costs.estimatedTotal,
+        owner_final_quote: costs.estimatedTotal,
+        advance_required: costs.advanceRequired,
+        status: 'New Request',
+        financial_breakdown: newBookingObj.financialBreakdown,
+      });
+    } catch (dbErr) {
+      console.warn('[BookingReviewPage] Notice saving to Supabase:', dbErr);
+    } finally {
+      setSubmittingBooking(false);
+      setIsSubmitted(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  // Submit Request Form handler
   const handleSubmitRequest = (e) => {
     e.preventDefault();
     if (!fullName.trim() || !phone.trim() || !agreedTerms) return;
 
-    const refCode = `MM-${Math.floor(100000 + Math.random() * 900000)}`;
-    setBookingReference(refCode);
-    setIsSubmitted(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!isAuthenticated) {
+      // Prompt user to sign in / create account before submitting
+      setAuthModalOpen(true);
+      return;
+    }
+
+    performBookingSubmit(user);
   };
 
   return (
@@ -751,49 +889,80 @@ export default function BookingReviewPage({ slug }) {
               </div>
               <div className="c-item">
                 <span>Estimated Total:</span>
-                <strong className="gold-text">₹{costs.estimatedTotal.toLocaleString()}</strong>
+                <strong className="gold-text">
+                  ₹{(bookings.find(b => b.id === bookingReference)?.ownerFinalQuote || costs.estimatedTotal).toLocaleString()}
+                </strong>
               </div>
               <div className="c-item">
                 <span>Status:</span>
-                <span className="status-chip awaiting">{t('bookingReview.statusAwaiting')}</span>
+                <span className="status-chip awaiting">
+                  {bookings.find(b => b.id === bookingReference)?.status || t('bookingReview.statusAwaiting')}
+                </span>
               </div>
             </div>
 
-            {/* Price Changes Notification Demo */}
-            {ownerStatus === 'price_updated' && (
-              <div className="venue-updated-quote-banner animate-fade-in">
-                <div className="banner-hdr">
-                  <i className="fas fa-bell text-gold" />
-                  <h4>{t('bookingReview.venueUpdatedNoticeTitle')}</h4>
-                </div>
-                <p className="updated-reason">
-                  <strong>{t('bookingReview.updateReasonLabel')}:</strong> "Additional stage flower backdrop setup requested."
-                </p>
+            {/* Price Changes Notification & Live Owner Synchronization */}
+            {(() => {
+              const liveBooking = bookings.find(b => b.id === bookingReference);
+              const isAdjusted = liveBooking?.isQuoteAdjusted && !liveBooking?.customerAcceptedAdjustedQuote;
+              if (!isAdjusted && ownerStatus !== 'price_updated') return null;
 
-                <div className="price-compare-lines">
-                  <div className="p-line">
-                    <span>{t('bookingReview.previousEstimateLabel')}:</span>
-                    <strike>₹{costs.estimatedTotal.toLocaleString()}</strike>
-                  </div>
-                  <div className="p-line new-total">
-                    <span>{t('bookingReview.updatedAmountLabel')}:</span>
-                    <strong>₹{(costs.estimatedTotal + 15000).toLocaleString()}</strong>
-                  </div>
-                </div>
+              const finalQuote = liveBooking?.ownerFinalQuote || (costs.estimatedTotal + 15000);
+              const reason = liveBooking?.priceAdjustmentReason || 'Additional stage flower backdrop setup requested.';
 
-                <div className="customer-action-buttons">
-                  <button className="btn-accept-quote" onClick={() => setOwnerStatus('confirmed')}>
-                    <i className="fas fa-check" /> {t('bookingReview.btnAcceptChanges')}
-                  </button>
-                  <button className="btn-clarify-quote">
-                    <i className="fas fa-comment-dots" /> {t('bookingReview.btnRequestClarification')}
-                  </button>
-                  <button className="btn-cancel-quote" onClick={() => setIsSubmitted(false)}>
-                    <i className="fas fa-times" /> {t('bookingReview.btnCancelRequest')}
-                  </button>
+              return (
+                <div className="venue-updated-quote-banner animate-fade-in">
+                  <div className="banner-hdr">
+                    <i className="fas fa-bell text-gold" />
+                    <h4>{t('bookingReview.venueUpdatedNoticeTitle')}</h4>
+                  </div>
+                  <p className="updated-reason">
+                    <strong>{t('bookingReview.updateReasonLabel')}:</strong> "{reason}"
+                  </p>
+
+                  <div className="price-compare-lines">
+                    <div className="p-line">
+                      <span>{t('bookingReview.previousEstimateLabel')}:</span>
+                      <strike>₹{costs.estimatedTotal.toLocaleString()}</strike>
+                    </div>
+                    <div className="p-line new-total">
+                      <span>{t('bookingReview.updatedAmountLabel')}:</span>
+                      <strong>₹{finalQuote.toLocaleString()}</strong>
+                    </div>
+                  </div>
+
+                  <div className="customer-action-buttons">
+                    <button
+                      className="btn-accept-quote"
+                      onClick={() => {
+                        if (bookingReference) {
+                          updateBookingStatus(bookingReference, 'Confirmed', { customerAcceptedAdjustedQuote: true });
+                          sendMessage(bookingReference, `Customer accepted the updated final quote of ₹${finalQuote.toLocaleString()}.`, 'customer', fullName || 'Customer');
+                        }
+                        setOwnerStatus('confirmed');
+                      }}
+                    >
+                      <i className="fas fa-check" /> {t('bookingReview.btnAcceptChanges')}
+                    </button>
+                    <button
+                      className="btn-clarify-quote"
+                      onClick={() => {
+                        const q = window.prompt('Enter your message / question for the Mahal Manager:');
+                        if (q && bookingReference) {
+                          sendMessage(bookingReference, q, 'customer', fullName || 'Customer');
+                          alert('Message sent to Mahal Manager!');
+                        }
+                      }}
+                    >
+                      <i className="fas fa-comment-dots" /> {t('bookingReview.btnRequestClarification')}
+                    </button>
+                    <button className="btn-cancel-quote" onClick={() => setIsSubmitted(false)}>
+                      <i className="fas fa-times" /> {t('bookingReview.btnCancelRequest')}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {/* What Happens Next */}
             <div className="what-happens-next-card">
@@ -910,6 +1079,21 @@ export default function BookingReviewPage({ slug }) {
           </div>
         </div>
       )}
+
+      {/* AUTH MODAL FOR GUESTS */}
+      <AuthModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        onSuccess={(authenticatedUser) => {
+          setAuthModalOpen(false);
+          performBookingSubmit(authenticatedUser);
+        }}
+        initialData={{
+          fullName,
+          phone,
+          email
+        }}
+      />
     </div>
   );
 }

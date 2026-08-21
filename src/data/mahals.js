@@ -44,7 +44,7 @@ export const ALL_MAHALS = [
       { label: 'Dining Hall', capacity: '600 Guests (Per Batch)', desc: 'Traditional stainless-steel dining setup with automated handwash units.' },
       { label: 'Reception Foyer', capacity: '300 Guests (Floating)', desc: 'Elegant welcoming lounge with marble flooring and chandelier lighting.' }
     ],
-    eventTypes: ['Wedding', 'Reception', 'Engagement', 'Birthday', 'Conference', 'Corporate Event', 'Baby Shower', 'Family Function'],
+    eventTypes: ['Wedding', 'Reception', 'Engagement', 'Birthday Party', 'Family Function', 'Conference', 'Corporate Event', 'Seminar / Workshop', 'Cultural Event', 'Baby Shower'],
     config: {
       hallRentalPerDay: 150000,
       includedRoomsCount: 4,
@@ -190,7 +190,7 @@ export const ALL_MAHALS = [
     capacityBreakdown: [
       { label: 'Heritage Mandapam', capacity: '1,500 Guests (Seated)', desc: 'Air-conditioned main hall with high ceilings and royal pillar architecture.' }
     ],
-    eventTypes: ['Wedding', 'Reception', 'Engagement', 'Corporate Event', 'Family Function'],
+    eventTypes: ['Wedding', 'Reception', 'Engagement', 'Family Function', 'Corporate Event', 'Cultural Event', 'Conference'],
     config: {
       hallRentalPerDay: 200000,
       includedRoomsCount: 6,
@@ -270,7 +270,7 @@ export const ALL_MAHALS = [
       ta: 'வைகை கார்டன் லாண் மதுரை பைபாஸ் சாலையில் அமைந்த அழகான திறந்தவெளி தோட்ட மண்டபமாகும்.'
     },
     capacityBreakdown: [{ label: 'Main Lawn', capacity: '800 Guests', desc: 'Manicured green lawn with tree lighting.' }],
-    eventTypes: ['Wedding', 'Reception', 'Engagement', 'Birthday', 'Family Function'],
+    eventTypes: ['Wedding', 'Reception', 'Engagement', 'Birthday Party', 'Family Function', 'Cultural Event', 'Other Event'],
     config: {
       hallRentalPerDay: 85000,
       includedRoomsCount: 2,
@@ -334,7 +334,7 @@ export const ALL_MAHALS = [
     highlights: ['Up to 500 Guests', 'AC Banquet Hall', 'Rooftop View', 'Elevator Access'],
     about: { en: 'Thirumalai Terrace Mandapam in KK Nagar provides an intimate, upscale venue for compact weddings and engagements.', ta: 'கே.கே. நகரில் உள்ள திருமலை டெரஸ் மண்டபம் சிறிய அளவிலான குடும்ப விழாக்களுக்கு ஏற்றது.' },
     capacityBreakdown: [{ label: 'Rooftop Hall', capacity: '500 Guests', desc: 'Fully air-conditioned hall.' }],
-    eventTypes: ['Engagement', 'Birthday', 'Baby Shower', 'Conference', 'Family Function'],
+    eventTypes: ['Engagement', 'Birthday Party', 'Family Function', 'Baby Shower', 'Seminar / Workshop', 'Business Meeting', 'Other Event'],
     config: {
       hallRentalPerDay: 60000,
       includedRoomsCount: 2,
@@ -394,7 +394,7 @@ export const ALL_MAHALS = [
     highlights: ['Up to 600 Guests', 'Central Location', 'AC Banquet Hall', '6 Guest Rooms'],
     about: { en: 'Koodal Banquet Hall is located in central Goripalayam, providing easy connectivity across Madurai.', ta: 'கூடல் பாங்க்வெட் ஹால் கோரிப்பாளையத்தில் மையப்பகுதியில் அமைந்துள்ளது.' },
     capacityBreakdown: [{ label: 'Main Hall', capacity: '600 Guests', desc: 'Air-conditioned banquet hall.' }],
-    eventTypes: ['Wedding', 'Reception', 'Engagement', 'Birthday', 'Conference'],
+    eventTypes: ['Wedding', 'Reception', 'Engagement', 'Birthday Party', 'Conference', 'Business Meeting', 'Corporate Event', 'Seminar / Workshop', 'Family Function'],
     config: {
       hallRentalPerDay: 75000,
       includedRoomsCount: 3,
@@ -454,7 +454,7 @@ export const ALL_MAHALS = [
     highlights: ['Up to 900 Guests', 'Large AC Convention Hall', 'Wide Stage Area', 'Ample Parking'],
     about: { en: 'Pandya Convention Centre offers spacious convention facilities in Villapuram for grand celebrations.', ta: 'பாண்டியா கன்வென்ஷன் சென்டர் வில்லாபுரத்தில் அமைந்துள்ள விசாலமான ஹால் ஆகும்.' },
     capacityBreakdown: [{ label: 'Main Hall', capacity: '900 Guests', desc: 'Air-conditioned convention hall.' }],
-    eventTypes: ['Wedding', 'Reception', 'Conference', 'Corporate Event'],
+    eventTypes: ['Wedding', 'Reception', 'Conference', 'Corporate Event', 'Seminar / Workshop', 'Cultural Event', 'Family Function'],
     config: {
       hallRentalPerDay: 120000,
       includedRoomsCount: 4,
@@ -494,13 +494,29 @@ export const ALL_MAHALS = [
   }
 ];
 
-// Helper function to get mahal by slug or fallback
+// Helper function to get mahal by slug or fallback, with localStorage overrides
 export function getMahalBySlug(slug) {
-  const found = ALL_MAHALS.find(m => m.slug === slug || m.id === slug);
-  if (found) return found;
+  const base = ALL_MAHALS.find(m => m.slug === slug || m.id === slug) || ALL_MAHALS[0];
+  
+  try {
+    const saved = localStorage.getItem('madurai_mahals_override_' + base.id);
+    if (saved) {
+      const override = JSON.parse(saved);
+      return {
+        ...base,
+        ...override,
+        config: { ...(base.config || {}), ...(override.config || {}) },
+        policies: { ...(base.policies || {}), ...(override.policies || {}) },
+        cateringDetails: { ...(base.cateringDetails || {}), ...(override.cateringDetails || {}) },
+        decorDetails: { ...(base.decorDetails || {}), ...(override.decorDetails || {}) },
+        roomsDetails: { ...(base.roomsDetails || {}), ...(override.roomsDetails || {}) },
+      };
+    }
+  } catch (e) {
+    // Ignore localStorage parse error fallback
+  }
 
-  // Fallback to first mahal if slug is unknown
-  return ALL_MAHALS[0];
+  return base;
 }
 
 export const POPULAR_LOCATIONS = [

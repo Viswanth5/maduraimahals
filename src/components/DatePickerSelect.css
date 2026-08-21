@@ -1,302 +1,528 @@
 /* ══════════════════════════════════════════════════════════
-   NEXT-GEN LUXURY DATE PICKER POPOVER
-   Madurai Mahals Emerald Royale System
+   MADURAI MAHALS — PRODUCTION-GRADE DATE PICKER COMPONENT
+   Scoped Namespace: .mm-date-picker · Single Unified Card
  ══════════════════════════════════════════════════════════ */
 
+/* Anchor Search Field Container */
 .date-select-container {
   position: relative;
   cursor: pointer;
   user-select: none;
+  outline: none;
 }
 
 .date-icon-accent {
   color: var(--champagne-dark, #B89228);
 }
 
-.date-value-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+/* ── 1. SINGLE COHERENT CARD ROOT CONTAINER ── */
+.mm-date-picker {
+  position: fixed !important;
+  width: 310px !important;
+  max-width: calc(100vw - 24px) !important;
+  height: auto !important;
+  max-height: none !important;
+  box-sizing: border-box !important;
+  background: #FFFFFF !important;
+  border: 1px solid rgba(212, 175, 55, 0.32) !important;
+  border-radius: 18px !important;
+  padding: 14px 16px !important;
+  box-shadow: 0 20px 48px rgba(11, 59, 45, 0.16), 0 4px 12px rgba(0, 0, 0, 0.04) !important;
+  z-index: 999999 !important;
+  pointer-events: auto !important;
+  font-family: inherit !important;
+  line-height: normal !important;
+  display: flex !important;
+  flex-direction: column !important;
+  animation: mmDatePickerEntrance 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
 }
 
-.muhurtham-badge-inline {
-  font-size: 0.65rem;
-  font-weight: 700;
-  color: var(--champagne-dark, #B89228);
-  background: rgba(212, 175, 55, 0.12);
-  border: 1px solid rgba(212, 175, 55, 0.3);
-  padding: 1px 6px;
-  border-radius: 4px;
-  display: inline-block;
-  letter-spacing: 0.2px;
+.mm-date-picker--upward {
+  animation: mmDatePickerEntranceUpward 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
 }
 
-.date-controls-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.btn-clear-date {
-  background: none;
-  border: none;
-  color: rgba(11, 59, 45, 0.45);
-  font-size: 0.75rem;
-  cursor: pointer;
-  padding: 2px;
-  border-radius: 50%;
-  transition: color 0.2s ease;
-}
-
-.btn-clear-date:hover {
-  color: var(--ceremonial-red, #8F1024);
-}
-
-/* ── LUXURY CALENDAR POPOVER (ULTRA-COMPACT & SLEEK) ── */
-.luxury-calendar-popover {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  width: 270px;
-  background: #FFFFFF;
-  border: 1px solid rgba(212, 175, 55, 0.35);
-  border-radius: 16px;
-  padding: 10px 12px;
-  box-shadow: 0 16px 40px rgba(11, 59, 45, 0.22), 0 0 14px rgba(212, 175, 55, 0.15);
-  z-index: 2500 !important;
-  animation: calendarPop 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes calendarPop {
+@keyframes mmDatePickerEntrance {
   0% {
     opacity: 0;
-    transform: translateY(-6px) scale(0.97);
+    transform: translateY(-4px);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
-/* ── PRESETS BAR ── */
-.calendar-presets-bar {
-  display: flex;
-  gap: 4px;
-  overflow-x: auto;
-  padding-bottom: 6px;
-  margin-bottom: 8px;
-  border-bottom: 1px solid rgba(212, 175, 55, 0.15);
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+@keyframes mmDatePickerEntranceUpward {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.calendar-presets-bar::-webkit-scrollbar {
-  display: none;
+/* ── STRICT INTERNAL RESETS TO PREVENT GLOBAL CSS LEAKS ── */
+.mm-date-picker *,
+.mm-date-picker *::before,
+.mm-date-picker *::after {
+  box-sizing: border-box !important;
 }
 
-.preset-chip {
-  background: #FFF8EE;
-  border: 1px solid rgba(212, 175, 55, 0.25);
-  color: var(--emerald-deep, #0B3B2D);
-  font-size: 0.65rem;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 9999px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.2s ease;
+.mm-date-picker button {
+  font-family: inherit !important;
+  letter-spacing: normal !important;
 }
 
-.preset-chip:hover {
-  background: var(--emerald-deep, #0B3B2D);
-  color: #FFFFFF;
-  border-color: var(--emerald-deep, #0B3B2D);
+/* ── 2. SEGMENTED MODE SELECTOR (All Dates | ✦ Subha Muhurtham) ── */
+.mm-date-picker__mode {
+  display: flex !important;
+  background: #F4F7F5 !important;
+  border: 1px solid rgba(11, 59, 45, 0.08) !important;
+  border-radius: 10px !important;
+  padding: 3px !important;
+  margin-bottom: 12px !important;
+  gap: 3px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
 }
 
-.preset-chip.muhurtham-preset {
-  background: rgba(212, 175, 55, 0.14);
-  color: var(--champagne-dark, #B89228);
-  border-color: rgba(212, 175, 55, 0.4);
-  font-weight: 700;
+.mm-date-picker__mode-btn {
+  flex: 1 1 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 7px !important;
+  padding: 5px 6px !important;
+  font-size: 0.74rem !important;
+  font-weight: 600 !important;
+  color: #5A6A65 !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  transition: all 0.18s ease !important;
+  white-space: nowrap !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  max-height: 28px !important;
 }
 
-.preset-chip.muhurtham-preset:hover {
-  background: var(--champagne-dark, #B89228);
-  color: #FFFFFF;
+.mm-date-picker__mode-btn:hover:not(.active) {
+  color: var(--emerald-deep, #0B3B2D) !important;
 }
 
-/* ── MONTH HEADER ── */
-.calendar-header-nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
+.mm-date-picker__mode-btn.active {
+  background: #FFFFFF !important;
+  color: var(--emerald-deep, #0B3B2D) !important;
+  box-shadow: 0 1px 4px rgba(11, 59, 45, 0.08) !important;
 }
 
-.month-title-label {
-  font-family: var(--font-serif, serif);
-  font-size: 0.92rem;
-  font-weight: 700;
-  color: var(--emerald-deep, #0B3B2D);
+.mm-date-picker__mode-btn--muhurtham.active {
+  color: var(--champagne-dark, #B89228) !important;
+  font-weight: 700 !important;
 }
 
-.btn-nav-month {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #FFF8EE;
-  border: 1px solid rgba(212, 175, 55, 0.25);
-  color: var(--emerald-deep, #0B3B2D);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.68rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
+.mm-date-picker__gold-star {
+  font-size: 0.72rem !important;
+  color: var(--champagne-dark, #B89228) !important;
+  line-height: 1 !important;
 }
 
-.btn-nav-month:hover:not(:disabled) {
-  background: var(--emerald-deep, #0B3B2D);
-  color: #FFFFFF;
-  border-color: var(--emerald-deep, #0B3B2D);
+/* ── 3. MONTH NAVIGATION HEADER ── */
+.mm-date-picker__header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  margin-bottom: 8px !important;
+  width: 100% !important;
 }
 
-.btn-nav-month:disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
+.mm-date-picker__title {
+  font-size: 0.94rem !important;
+  font-weight: 700 !important;
+  color: var(--emerald-deep, #0B3B2D) !important;
+  letter-spacing: -0.01em !important;
 }
 
-/* ── WEEKDAYS GRID ── */
-.calendar-weekdays-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  text-align: center;
-  margin-bottom: 4px;
+.mm-date-picker__nav-btn {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  max-width: 28px !important;
+  max-height: 28px !important;
+  border-radius: 50% !important;
+  background: #FAF7F2 !important;
+  border: 1px solid rgba(212, 175, 55, 0.24) !important;
+  color: var(--emerald-deep, #0B3B2D) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 0.72rem !important;
+  cursor: pointer !important;
+  padding: 0 !important;
+  transition: all 0.18s ease !important;
 }
 
-.weekday-col {
-  font-size: 0.65rem;
-  font-weight: 700;
-  color: var(--champagne-dark, #B89228);
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-}
-
-/* ── DAYS GRID ── */
-.calendar-days-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 2px;
-  margin-bottom: 8px;
-}
-
-.calendar-day-cell {
-  height: 28px;
-  border-radius: 6px;
-  background: transparent;
-  border: 1px solid transparent;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: var(--emerald-deep, #0B3B2D);
-  cursor: pointer;
-  position: relative;
-  transition: all 0.15s ease;
-}
-
-.calendar-day-cell.empty-cell {
-  pointer-events: none;
-}
-
-.calendar-day-cell:hover:not(.disabled-past):not(.selected-day) {
-  background: rgba(212, 175, 55, 0.12);
-  border-color: rgba(212, 175, 55, 0.3);
-}
-
-.calendar-day-cell.disabled-past {
-  opacity: 0.3;
-  cursor: not-allowed;
-  text-decoration: line-through;
-}
-
-.calendar-day-cell.today-day {
-  border-color: var(--champagne-dark, #B89228);
-}
-
-.calendar-day-cell.auspicious-day:not(.selected-day) {
-  background: rgba(212, 175, 55, 0.08);
-}
-
-.auspicious-star {
-  font-size: 0.48rem;
-  color: var(--champagne-dark, #B89228);
-  margin-top: -3px;
-  line-height: 1;
-}
-
-.calendar-day-cell.selected-day {
+.mm-date-picker__nav-btn:hover:not(:disabled) {
   background: var(--emerald-deep, #0B3B2D) !important;
   color: #FFFFFF !important;
   border-color: var(--emerald-deep, #0B3B2D) !important;
-  box-shadow: 0 3px 8px rgba(11, 59, 45, 0.25);
 }
 
-.calendar-day-cell.selected-day .auspicious-star {
-  color: var(--champagne, #D4AF37);
+.mm-date-picker__nav-btn:disabled {
+  opacity: 0.25 !important;
+  cursor: not-allowed !important;
 }
 
-/* ── FOOTER BAR ── */
-.calendar-footer-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 6px;
-  border-top: 1px solid rgba(212, 175, 55, 0.15);
-  font-size: 0.68rem;
+/* Empty Muhurtham Notice */
+.mm-date-picker__notice {
+  background: #FFFDF8 !important;
+  border: 1px dashed rgba(212, 175, 55, 0.4) !important;
+  border-radius: 8px !important;
+  padding: 6px 10px !important;
+  margin-bottom: 8px !important;
+  font-size: 0.72rem !important;
+  color: #7A6620 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100% !important;
 }
 
-.footer-legend {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: rgba(11, 59, 45, 0.7);
-  font-weight: 500;
+.mm-date-picker__notice-link {
+  background: none !important;
+  border: none !important;
+  color: var(--emerald-deep, #0B3B2D) !important;
+  font-weight: 700 !important;
+  font-size: 0.72rem !important;
+  cursor: pointer !important;
+  padding: 0 !important;
 }
 
-.legend-dot.auspicious-dot {
-  color: var(--champagne-dark, #B89228);
-  font-weight: 700;
+.mm-date-picker__notice-link:hover {
+  text-decoration: underline !important;
 }
 
-.btn-apply-date {
-  background: var(--emerald-deep, #0B3B2D);
-  color: #FFFFFF;
-  border: none;
-  padding: 5px 14px;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s ease;
+/* Muhurtham count indicator */
+.mm-date-picker__muhurtham-count {
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  font-size: 0.7rem !important;
+  font-weight: 600 !important;
+  color: var(--champagne-dark, #B89228) !important;
+  margin-bottom: 8px !important;
+  padding: 4px 8px !important;
+  background: rgba(212, 175, 55, 0.08) !important;
+  border-radius: 6px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
 }
 
-.btn-apply-date:hover {
-  background: #0F5340;
+.mm-date-picker__muhurtham-count .mm-date-picker__gold-star {
+  font-size: 0.68rem !important;
 }
 
-/* Responsive adjustment */
-@media (max-width: 640px) {
-  .luxury-calendar-popover {
-    position: fixed;
-    top: auto;
-    bottom: 20px;
-    left: 16px;
-    right: 16px;
-    width: auto;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+/* ── 4. WEEKDAY LABELS (7 COLUMNS) ── */
+.mm-date-picker__weekdays {
+  display: grid !important;
+  grid-template-columns: repeat(7, 36px) !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  text-align: center !important;
+  margin-bottom: 4px !important;
+  width: 100% !important;
+}
+
+.mm-date-picker__weekday {
+  font-size: 0.65rem !important;
+  font-weight: 700 !important;
+  color: #8C9E97 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.4px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 20px !important;
+}
+
+/* ── 5. COMPLETE DATE GRID (STRICT 7 COLUMNS × 36px CELLS) ── */
+.mm-date-picker__grid {
+  display: grid !important;
+  grid-template-columns: repeat(7, 36px) !important;
+  justify-content: center !important;
+  grid-auto-rows: 36px !important;
+  gap: 3px !important;
+  margin: 4px 0 10px !important;
+  padding: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Single Date Cell */
+.mm-date-picker__cell {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  max-width: 36px !important;
+  max-height: 36px !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 6px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 0.84rem !important;
+  font-weight: 600 !important;
+  color: var(--emerald-deep, #0B3B2D) !important;
+  cursor: pointer !important;
+  position: relative !important;
+  transition: background 0.15s ease, color 0.15s ease !important;
+}
+
+.mm-date-picker__cell--empty {
+  pointer-events: none !important;
+  background: transparent !important;
+  border-color: transparent !important;
+}
+
+.mm-date-picker__cell:hover:not(.mm-date-picker__cell--disabled):not(.mm-date-picker__cell--single):not(.mm-date-picker__cell--start):not(.mm-date-picker__cell--end) {
+  background: rgba(212, 175, 55, 0.14) !important;
+}
+
+.mm-date-picker__cell--disabled {
+  opacity: 0.22 !important;
+  cursor: not-allowed !important;
+  pointer-events: none !important;
+}
+
+.mm-date-picker__cell--past {
+  text-decoration: line-through !important;
+}
+
+/* Date Selection Highlight States */
+.mm-date-picker__cell--single {
+  background: var(--emerald-deep, #0B3B2D) !important;
+  color: #FFFFFF !important;
+  border-radius: 8px !important;
+}
+
+.mm-date-picker__cell--start {
+  background: var(--emerald-deep, #0B3B2D) !important;
+  color: #FFFFFF !important;
+  border-radius: 8px 0 0 8px !important;
+}
+
+.mm-date-picker__cell--end {
+  background: var(--emerald-deep, #0B3B2D) !important;
+  color: #FFFFFF !important;
+  border-radius: 0 8px 8px 0 !important;
+}
+
+.mm-date-picker__cell--in-range {
+  background: #EBF5F0 !important;
+  color: var(--emerald-deep, #0B3B2D) !important;
+  border-radius: 0 !important;
+}
+
+/* ── SUBHA MUHURTHAM CELL HIGHLIGHTING ── */
+
+/* Base Muhurtham cell: warm golden background & visible border in ALL modes */
+.mm-date-picker__cell--muhurtham:not(.mm-date-picker__cell--disabled):not(.mm-date-picker__cell--single):not(.mm-date-picker__cell--start):not(.mm-date-picker__cell--end):not(.mm-date-picker__cell--in-range) {
+  background: rgba(212, 175, 55, 0.12) !important;
+  border: 1.5px solid rgba(212, 175, 55, 0.45) !important;
+  border-radius: 8px !important;
+}
+
+/* Muhurtham cell hover: deeper gold glow */
+.mm-date-picker__cell--muhurtham:not(.mm-date-picker__cell--disabled):not(.mm-date-picker__cell--single):not(.mm-date-picker__cell--start):not(.mm-date-picker__cell--end):hover {
+  background: rgba(212, 175, 55, 0.28) !important;
+  border-color: rgba(184, 146, 40, 0.7) !important;
+  box-shadow: 0 0 8px rgba(212, 175, 55, 0.25) !important;
+}
+
+/* In MUHURTHAM MODE: enabled muhurtham cells get a stronger golden glow */
+.mm-date-picker--muhurtham-mode .mm-date-picker__cell--muhurtham:not(.mm-date-picker__cell--disabled):not(.mm-date-picker__cell--single):not(.mm-date-picker__cell--start):not(.mm-date-picker__cell--end):not(.mm-date-picker__cell--in-range) {
+  background: rgba(212, 175, 55, 0.18) !important;
+  border: 1.5px solid rgba(184, 146, 40, 0.6) !important;
+  box-shadow: 0 0 6px rgba(212, 175, 55, 0.15) !important;
+}
+
+/* Selected muhurtham cell: gold ring around the emerald selection */
+.mm-date-picker__cell--muhurtham.mm-date-picker__cell--single,
+.mm-date-picker__cell--muhurtham.mm-date-picker__cell--start,
+.mm-date-picker__cell--muhurtham.mm-date-picker__cell--end {
+  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.6), 0 2px 8px rgba(212, 175, 55, 0.3) !important;
+}
+
+/* Subha Muhurtham Gold Star Dot — larger and more visible */
+.mm-date-picker__muhurtham-dot {
+  position: absolute !important;
+  top: 0px !important;
+  right: 1px !important;
+  font-size: 0.62rem !important;
+  color: var(--champagne-dark, #B89228) !important;
+  line-height: 1 !important;
+  filter: drop-shadow(0 0 1px rgba(184, 146, 40, 0.5)) !important;
+}
+
+.mm-date-picker__cell--single .mm-date-picker__muhurtham-dot,
+.mm-date-picker__cell--start .mm-date-picker__muhurtham-dot,
+.mm-date-picker__cell--end .mm-date-picker__muhurtham-dot {
+  color: #FFD700 !important;
+  filter: drop-shadow(0 0 2px rgba(255, 215, 0, 0.6)) !important;
+}
+
+/* Today Indicator */
+.mm-date-picker__today-dot {
+  position: absolute !important;
+  bottom: 2px !important;
+  width: 4px !important;
+  height: 4px !important;
+  border-radius: 50% !important;
+  background: var(--champagne-dark, #B89228) !important;
+}
+
+.mm-date-picker__cell--today:not(.mm-date-picker__cell--single):not(.mm-date-picker__cell--start):not(.mm-date-picker__cell--end) {
+  border-color: rgba(212, 175, 55, 0.45) !important;
+}
+
+/* ── 6. SELECTION SUMMARY ── */
+.mm-date-picker__summary {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  padding-top: 8px !important;
+  border-top: 1px solid rgba(212, 175, 55, 0.16) !important;
+  margin-top: 2px !important;
+  width: 100% !important;
+}
+
+.mm-date-picker__muhurtham-badge {
+  font-size: 0.68rem !important;
+  font-weight: 700 !important;
+  color: var(--champagne-dark, #B89228) !important;
+  letter-spacing: 0.3px !important;
+}
+
+.mm-date-picker__summary-row {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 6px !important;
+}
+
+.mm-date-picker__summary-dates {
+  font-weight: 700 !important;
+  color: var(--emerald-deep, #0B3B2D) !important;
+  font-size: 0.82rem !important;
+}
+
+.mm-date-picker__summary-count {
+  font-size: 0.74rem !important;
+  color: #718096 !important;
+  font-weight: 500 !important;
+}
+
+.mm-date-picker__summary-hint {
+  font-size: 0.74rem !important;
+  color: #718096 !important;
+}
+
+/* ── 7. FOOTER ACTIONS: Clear & Done ── */
+.mm-date-picker__footer {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  margin-top: 10px !important;
+  width: 100% !important;
+}
+
+.mm-date-picker__btn {
+  font-family: inherit !important;
+  cursor: pointer !important;
+  transition: all 0.18s ease !important;
+}
+
+.mm-date-picker__btn--clear {
+  background: none !important;
+  border: none !important;
+  color: #718096 !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  padding: 4px 6px !important;
+  border-radius: 4px !important;
+}
+
+.mm-date-picker__btn--clear:hover {
+  color: var(--ceremonial-red, #8F1024) !important;
+}
+
+.mm-date-picker__btn--done {
+  background: var(--emerald-deep, #0B3B2D) !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  padding: 6px 14px !important;
+  border-radius: 8px !important;
+  font-size: 0.8rem !important;
+  font-weight: 700 !important;
+  margin-left: auto !important;
+}
+
+.mm-date-picker__btn--done:hover:not(:disabled) {
+  background: #0F5340 !important;
+}
+
+.mm-date-picker__btn--done:disabled {
+  opacity: 0.45 !important;
+  cursor: not-allowed !important;
+}
+
+/* ── 8. MOBILE BOTTOM SHEET MODAL (<= 768px) ── */
+.mm-date-picker-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  background: rgba(0, 0, 0, 0.45) !important;
+  backdrop-filter: blur(3px) !important;
+  z-index: 999998 !important;
+}
+
+.mm-date-picker--mobile {
+  position: fixed !important;
+  top: auto !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  max-height: 80vh !important;
+  overflow-y: auto !important;
+  border-radius: 22px 22px 0 0 !important;
+  padding: 16px 20px 28px !important;
+  z-index: 999999 !important;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25) !important;
+  animation: mmDateSlideUpMobile 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}
+
+.mm-date-picker__drag-handle {
+  width: 38px !important;
+  height: 4px !important;
+  background: rgba(11, 59, 45, 0.18) !important;
+  border-radius: 2px !important;
+  margin: 0 auto 12px !important;
+}
+
+@keyframes mmDateSlideUpMobile {
+  0% {
+    transform: translateY(100%);
+  }
+  100% {
+    transform: translateY(0);
   }
 }

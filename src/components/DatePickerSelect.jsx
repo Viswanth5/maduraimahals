@@ -1,21 +1,25 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
+import { getMuhurthamDays, isSubhaMuhurthamDate } from '../data/muhurthamDates';
 import './DatePickerSelect.css';
 
-// Auspicious Subha Muhurtham Days (Day numbers of the month)
-const AUSPICIOUS_DAYS = [4, 7, 10, 14, 18, 20, 23, 27, 28, 30];
-
 export default function DatePickerSelect({
-  label = 'Select Date',
-  value, // YYYY-MM-DD string
+  label = 'Date',
+  value = '', // 'YYYY-MM-DD' or 'YYYY-MM-DD to YYYY-MM-DD'
   onChange,
   isOpen: controlledIsOpen,
   onToggle: controlledOnToggle,
   lang = 'en',
-  placeholder = 'Select Date',
+  placeholder,
 }) {
   const containerRef = useRef(null);
+  const popoverRef = useRef(null);
 
-  // Uncontrolled state fallback
+  // Guard ref: set true during internal interactions (month nav, mode switch, date click)
+  // to prevent scroll-triggered close from layout reflow
+  const internalActionRef = useRef(false);
+
+  // Open state (controlled or uncontrolled fallback)
   const [internalIsOpen, setInternalIsOpen] = useState(false);
   const isControlled = controlledIsOpen !== undefined;
   const isOpen = isControlled ? controlledIsOpen : internalIsOpen;
@@ -28,56 +32,179 @@ export default function DatePickerSelect({
     }
   }, [isControlled, controlledOnToggle]);
 
-  // Close when clicking outside container
+  // Date Filter Mode: 'all' | 'muhurtham'
+  const [mode, setMode] = useState('all');
+
+  // Parse start and end dates from external value
+  const { startDate, endDate } = useMemo(() => {
+    if (!value) return { startDate: null, endDate: null };
+    if (value.includes(' to ')) {
+      const [s, e] = value.split(' to ');
+      return { startDate: s.trim(), endDate: e.trim() };
+    }
+    return { startDate: value.trim(), endDate: null };
+  }, [value]);
+
+  // Temporary selection state during popover interaction
+  const [tempStart, setTempStart] = useState(startDate);
+  const [tempEnd, setTempEnd] = useState(endDate);
+  const [hoverDate, setHoverDate] = useState(null);
+
+  // Viewport position calculation state
+  const [coords, setCoords] = useState({ top: 0, left: 0, placement: 'bottom' });
+  const [isMobile, setIsMobile] = useState(false);
+
+  // Sync state on open
+  useEffect(() => {
+    if (isOpen) {
+      setTempStart(startDate);
+      setTempEnd(endDate);
+      setHoverDate(null);
+      if (startDate && isSubhaMuhurthamDate(startDate)) {
+        setMode('muhurtham');
+      }
+    }
+  }, [isOpen, startDate, endDate]);
+
+  // Calculate viewport-aware popup position
+  const updatePosition = useCallback(() => {
+    if (!containerRef.current || !isOpen) return;
+
+    const mobileCheck = window.innerWidth <= 768;
+    setIsMobile(mobileCheck);
+    if (mobileCheck) return;
+
+    const rect = containerRef.current.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) {
+      safeToggle(false);
+      return;
+    }
+
+    const popoverWidth = 320;
+    const popoverHeight = 390; // Typical single-month height
+    const margin = 8;
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+
+    // Vertical Placement
+    const spaceBelow = viewportHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    let top;
+    let placement = 'bottom';
+
+    if (spaceBelow >= popoverHeight + margin || spaceBelow >= spaceAbove) {
+      top = rect.bottom + margin;
+      placement = 'bottom';
+    } else {
+      top = Math.max(margin, rect.top - popoverHeight - margin);
+      placement = 'top';
+    }
+
+    // Horizontal Placement: align with right edge of field anchor, clamped to viewport
+    let left = rect.right - popoverWidth;
+    left = Math.max(margin, Math.min(left, viewportWidth - popoverWidth - margin));
+
+    setCoords({ top, left, placement });
+  }, [isOpen, safeToggle]);
+
+  useEffect(() => {
+    if (isOpen) {
+      updatePosition();
+      const raf = requestAnimationFrame(updatePosition);
+      return () => cancelAnimationFrame(raf);
+    }
+  }, [isOpen, updatePosition]);
+
+  // Close on page scroll (to prevent detached floating), click-outside, and Escape key
   useEffect(() => {
     if (!isOpen) return;
+
+    const handleScroll = (e) => {
+      // Skip if an internal action (month nav, date click, mode switch) just happened
+      if (internalActionRef.current) return;
+      // Skip if scroll is inside the popover itself (e.g. mobile bottom sheet scrolling)
+      if (popoverRef.current && popoverRef.current.contains(e.target)) return;
+      safeToggle(false);
+    };
+
+    const handleResize = () => {
+      updatePosition();
+    };
+
     const handleClickOutside = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
+      // Check if click is inside the anchor container
+      if (containerRef.current && containerRef.current.contains(e.target)) return;
+      // Check if click is inside the portal popover
+      if (popoverRef.current && popoverRef.current.contains(e.target)) return;
+      // Click is genuinely outside — close
+      safeToggle(false);
+    };
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
         safeToggle(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isOpen, safeToggle]);
 
-  // Parse initial selected date or default to today
+    window.addEventListener('scroll', handleScroll, { passive: true, capture: true });
+    window.addEventListener('resize', handleResize);
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll, { capture: true });
+      window.removeEventListener('resize', handleResize);
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, safeToggle, updatePosition]);
+
+  // Helper: mark an internal action and auto-clear after layout settles
+  const markInternalAction = useCallback(() => {
+    internalActionRef.current = true;
+    // Clear after 150ms — enough time for React re-render + browser layout reflow
+    setTimeout(() => {
+      internalActionRef.current = false;
+    }, 150);
+  }, []);
+
+  // Calendar View Month / Year State
   const today = useMemo(() => new Date(), []);
   const currentYear = today.getFullYear();
-  const currentMonth = today.getMonth(); // 0-indexed
+  const currentMonth = today.getMonth();
 
-  // Currently displayed month in calendar view
   const [viewYear, setViewYear] = useState(() => {
-    if (value) {
-      const parts = value.split('-');
-      if (parts.length === 3 && !isNaN(parseInt(parts[0], 10))) return parseInt(parts[0], 10);
+    if (startDate) {
+      const p = startDate.split('-');
+      if (p.length === 3 && !isNaN(parseInt(p[0], 10))) return parseInt(p[0], 10);
     }
     return currentYear;
   });
 
   const [viewMonth, setViewMonth] = useState(() => {
-    if (value) {
-      const parts = value.split('-');
-      if (parts.length === 3 && !isNaN(parseInt(parts[1], 10))) return parseInt(parts[1], 10) - 1;
+    if (startDate) {
+      const p = startDate.split('-');
+      if (p.length === 3 && !isNaN(parseInt(p[1], 10))) return parseInt(p[1], 10) - 1;
     }
     return currentMonth;
   });
 
-  // Keep view synchronized if value changes
+  // Synchronize month view if startDate changes externally
   useEffect(() => {
-    if (value) {
-      const parts = value.split('-');
-      if (parts.length === 3) {
-        const y = parseInt(parts[0], 10);
-        const m = parseInt(parts[1], 10) - 1;
+    if (startDate) {
+      const p = startDate.split('-');
+      if (p.length === 3) {
+        const y = parseInt(p[0], 10);
+        const m = parseInt(p[1], 10) - 1;
         if (!isNaN(y) && !isNaN(m)) {
           setViewYear(y);
           setViewMonth(m);
         }
       }
     }
-  }, [value]);
+  }, [startDate]);
 
-  // Month names
+  // Month & Day Names
   const monthNamesEn = [
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December'
@@ -87,46 +214,78 @@ export default function DatePickerSelect({
     'ஜூலை', 'ஆகஸ்ட்', 'செப்டம்பர்', 'அக்டோபர்', 'நவம்பர்', 'டிசம்பர்'
   ];
 
-  const daysOfWeekEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const daysOfWeekTa = ['ஞா', 'தி', 'செ', 'பு', 'வி', 'வெ', 'ச'];
+  const weekdaysEn = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+  const weekdaysTa = ['தி', 'செ', 'பு', 'வி', 'வெ', 'ச', 'ஞா'];
 
-  // Calendar Grid Calculation
+  // Current Month's Subha Muhurtham days
+  const currentMonthMuhurthamDays = useMemo(() => {
+    return getMuhurthamDays(viewYear, viewMonth + 1);
+  }, [viewYear, viewMonth]);
+
+  // Calendar Calculation (Monday as first day)
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
-  const firstDayOfWeek = new Date(viewYear, viewMonth, 1).getDay(); // 0 = Sun
+  const firstDayRaw = new Date(viewYear, viewMonth, 1).getDay();
+  const firstDayOffset = (firstDayRaw + 6) % 7; // Mon = 0, Sun = 6
 
   const calendarDays = useMemo(() => {
     const days = [];
-    // Empty padding cells for start of month
-    for (let i = 0; i < firstDayOfWeek; i++) {
-      days.push({ dayNum: null });
+    // Leading empty cells
+    for (let i = 0; i < firstDayOffset; i++) {
+      days.push({ dayNum: null, key: `empty-${i}` });
     }
-    // Days of the month
+
+    const todayDateOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
     for (let d = 1; d <= daysInMonth; d++) {
       const dateObj = new Date(viewYear, viewMonth, d);
-      const isPast = dateObj < new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      const isPast = dateObj < todayDateOnly;
       const dateStr = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      const isSelected = value === dateStr;
+      const isMuhurtham = currentMonthMuhurthamDays.includes(d);
+
+      // In Muhurtham mode, non-muhurtham dates are disabled
+      const isFilterDisabled = mode === 'muhurtham' && !isMuhurtham;
+      const isDisabled = isPast || isFilterDisabled;
+
+      const isStart = tempStart === dateStr;
+      const isEnd = tempEnd === dateStr;
+      const isSingle = isStart && !tempEnd;
+
+      let inRange = false;
+      if (tempStart && tempEnd) {
+        inRange = dateStr > tempStart && dateStr < tempEnd;
+      } else if (tempStart && !tempEnd && hoverDate) {
+        if (hoverDate > tempStart) {
+          inRange = dateStr > tempStart && dateStr <= hoverDate;
+        }
+      }
+
       const isToday =
         d === today.getDate() &&
         viewMonth === today.getMonth() &&
         viewYear === today.getFullYear();
-      const isAuspicious = AUSPICIOUS_DAYS.includes(d);
 
       days.push({
         dayNum: d,
         dateStr,
+        key: dateStr,
         isPast,
-        isSelected,
+        isDisabled,
+        isMuhurtham,
+        isStart,
+        isEnd,
+        isSingle,
+        inRange,
         isToday,
-        isAuspicious,
       });
     }
     return days;
-  }, [viewYear, viewMonth, daysInMonth, firstDayOfWeek, today, value]);
+  }, [viewYear, viewMonth, daysInMonth, firstDayOffset, today, tempStart, tempEnd, hoverDate, currentMonthMuhurthamDays, mode]);
 
-  // Month navigation
+  // Month navigation — mark internal action to prevent scroll-close
   const handlePrevMonth = (e) => {
     e.stopPropagation();
+    e.preventDefault();
+    markInternalAction();
     if (viewYear === currentYear && viewMonth <= currentMonth) return;
     if (viewMonth === 0) {
       setViewMonth(11);
@@ -138,6 +297,8 @@ export default function DatePickerSelect({
 
   const handleNextMonth = (e) => {
     e.stopPropagation();
+    e.preventDefault();
+    markInternalAction();
     if (viewMonth === 11) {
       setViewMonth(0);
       setViewYear(prev => prev + 1);
@@ -146,85 +307,338 @@ export default function DatePickerSelect({
     }
   };
 
-  // Quick Preset Handlers
-  const handlePresetToday = (e) => {
-    e.stopPropagation();
-    const dStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-    onChange(dStr);
-    safeToggle(false);
+  // Mode switch handler — mark internal action
+  const handleModeSwitch = (newMode) => {
+    markInternalAction();
+    setMode(newMode);
   };
 
-  const handlePresetTomorrow = (e) => {
+  // Date selection interaction — mark internal action
+  const handleDateClick = (dateStr, e) => {
     e.stopPropagation();
-    const tmw = new Date(today);
-    tmw.setDate(tmw.getDate() + 1);
-    const dStr = `${tmw.getFullYear()}-${String(tmw.getMonth() + 1).padStart(2, '0')}-${String(tmw.getDate()).padStart(2, '0')}`;
-    onChange(dStr);
-    safeToggle(false);
-  };
+    e.preventDefault();
+    markInternalAction();
 
-  const handlePresetWeekend = (e) => {
-    e.stopPropagation();
-    const nextSat = new Date(today);
-    const day = today.getDay();
-    const diff = (6 - day + 7) % 7 || 7;
-    nextSat.setDate(nextSat.getDate() + diff);
-    const dStr = `${nextSat.getFullYear()}-${String(nextSat.getMonth() + 1).padStart(2, '0')}-${String(nextSat.getDate()).padStart(2, '0')}`;
-    onChange(dStr);
-    safeToggle(false);
-  };
-
-  const handlePresetMuhurtham = (e) => {
-    e.stopPropagation();
-    const curDay = today.getDate();
-    const nextAusp = AUSPICIOUS_DAYS.find(d => d >= curDay) || AUSPICIOUS_DAYS[0];
-    let targetYear = viewYear;
-    let targetMonth = viewMonth;
-    if (nextAusp < curDay) {
-      targetMonth = (viewMonth + 1) % 12;
-      if (targetMonth === 0) targetYear += 1;
+    if (!tempStart || (tempStart && tempEnd)) {
+      // First click: start fresh selection
+      setTempStart(dateStr);
+      setTempEnd(null);
+      setHoverDate(null);
+    } else if (tempStart && !tempEnd) {
+      if (dateStr < tempStart) {
+        // Earlier date clicked: reset start date
+        setTempStart(dateStr);
+        setHoverDate(null);
+      } else if (dateStr === tempStart) {
+        // Same date clicked: single-day event — keep it selected (don't deselect)
+        setTempEnd(null);
+        setHoverDate(null);
+      } else {
+        // Range completed
+        setTempEnd(dateStr);
+        setHoverDate(null);
+      }
     }
-    const dStr = `${targetYear}-${String(targetMonth + 1).padStart(2, '0')}-${String(nextAusp).padStart(2, '0')}`;
-    onChange(dStr);
+  };
+
+  // Confirm selection
+  const handleDone = (e) => {
+    if (e) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+    if (tempStart && tempEnd) {
+      onChange(`${tempStart} to ${tempEnd}`);
+    } else if (tempStart) {
+      onChange(tempStart);
+    }
     safeToggle(false);
   };
 
-  const handleClearDate = (e) => {
-    e.stopPropagation();
+  // Clear selection
+  const handleClear = (e) => {
+    if (e) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+    markInternalAction();
+    setTempStart(null);
+    setTempEnd(null);
+    setHoverDate(null);
     onChange('');
   };
 
-  // Formatted Label Display
-  const getFormattedDisplay = () => {
-    if (!value) return placeholder || (lang === 'ta' ? 'தேதியைத் தேர்ந்தெடுக்கவும்' : 'Select Date');
-    const parts = value.split('-');
-    if (parts.length !== 3) return value;
+  // Format short date (e.g. "12 Oct")
+  const formatShortDate = (dStr) => {
+    if (!dStr) return '';
+    const parts = dStr.split('-');
+    if (parts.length !== 3) return dStr;
     const [y, m, d] = parts;
-    const mNum = parseInt(m, 10) - 1;
-    const dateObj = new Date(parseInt(y, 10), mNum, parseInt(d, 10));
-    if (isNaN(dateObj.getTime())) return value;
-    const dayName = daysOfWeekEn[dateObj.getDay()];
-    const monthShort = monthNamesEn[mNum] ? monthNamesEn[mNum].substring(0, 3) : '';
-    return `${dayName}, ${parseInt(d, 10)} ${monthShort} ${y}`;
+    const mIdx = parseInt(m, 10) - 1;
+    const monthShort = monthNamesEn[mIdx] ? monthNamesEn[mIdx].substring(0, 3) : '';
+    return `${parseInt(d, 10)} ${monthShort}`;
   };
 
-  // Check if selected date is auspicious
-  const isSelectedAuspicious = useMemo(() => {
-    if (!value) return false;
-    const parts = value.split('-');
-    if (parts.length === 3) {
-      return AUSPICIOUS_DAYS.includes(parseInt(parts[2], 10));
+  // Event days count
+  const eventDaysCount = useMemo(() => {
+    const activeS = tempStart || startDate;
+    const activeE = tempEnd || endDate;
+    if (!activeS) return 0;
+    if (!activeE) return 1;
+    const s = new Date(activeS);
+    const e = new Date(activeE);
+    const diff = Math.round((e - s) / (1000 * 60 * 60 * 24)) + 1;
+    return diff > 0 ? diff : 1;
+  }, [tempStart, tempEnd, startDate, endDate]);
+
+  const isCurrentSelectionMuhurtham = useMemo(() => {
+    const activeS = tempStart || startDate;
+    return activeS ? isSubhaMuhurthamDate(activeS) : false;
+  }, [tempStart, startDate]);
+
+  // Concise Display in Search Bar
+  const getFormattedDisplay = () => {
+    if (!value) {
+      return placeholder || (lang === 'ta' ? 'தேதியைத் தேர்வு செய்க' : 'Select Date');
     }
-    return false;
-  }, [value]);
+
+    const isMuh = startDate ? isSubhaMuhurthamDate(startDate) : false;
+    const prefix = isMuh ? '✦ Subha Muhurtham · ' : '';
+
+    if (value.includes(' to ')) {
+      const [s, e] = value.split(' to ');
+      return `${prefix}${formatShortDate(s)} – ${formatShortDate(e)}`;
+    }
+
+    return `${prefix}${formatShortDate(value)}`;
+  };
+
+  // Unified Single Popover Component JSX — all events use onMouseDown to catch before
+  // the document mousedown outside-click handler fires
+  const popoverMarkup = (
+    <>
+      {/* Mobile background overlay */}
+      {isMobile && (
+        <div
+          className="mm-date-picker-backdrop"
+          onMouseDown={(e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            safeToggle(false);
+          }}
+        />
+      )}
+
+      {/* Single Coherent Container */}
+      <div
+        ref={popoverRef}
+        role="dialog"
+        aria-label="Date Range Picker"
+        className={`mm-date-picker ${isMobile ? 'mm-date-picker--mobile' : ''} ${coords.placement === 'top' ? 'mm-date-picker--upward' : ''} ${mode === 'muhurtham' ? 'mm-date-picker--muhurtham-mode' : ''}`}
+        style={!isMobile ? { top: `${coords.top}px`, left: `${coords.left}px` } : undefined}
+        onMouseDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Mobile handle indicator */}
+        {isMobile && <div className="mm-date-picker__drag-handle" />}
+
+        {/* 1. Date Mode Segmented Control: All Dates | ✦ Subha Muhurtham */}
+        <div className="mm-date-picker__mode">
+          <button
+            type="button"
+            className={`mm-date-picker__mode-btn ${mode === 'all' ? 'active' : ''}`}
+            onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); }}
+            onClick={() => handleModeSwitch('all')}
+          >
+            {lang === 'ta' ? 'அனைத்து தேதிகள்' : 'All Dates'}
+          </button>
+          <button
+            type="button"
+            className={`mm-date-picker__mode-btn mm-date-picker__mode-btn--muhurtham ${mode === 'muhurtham' ? 'active' : ''}`}
+            onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); }}
+            onClick={() => handleModeSwitch('muhurtham')}
+          >
+            <span className="mm-date-picker__gold-star">✦</span>
+            <span>{lang === 'ta' ? 'சுப முகூர்த்தம்' : 'Subha Muhurtham'}</span>
+          </button>
+        </div>
+
+        {/* 2. Header & Month Navigation */}
+        <div className="mm-date-picker__header">
+          <button
+            type="button"
+            className="mm-date-picker__nav-btn"
+            onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); }}
+            onClick={handlePrevMonth}
+            disabled={viewYear === currentYear && viewMonth <= currentMonth}
+            aria-label="Previous month"
+          >
+            <i className="fas fa-chevron-left" />
+          </button>
+
+          <span className="mm-date-picker__title">
+            {lang === 'ta' ? monthNamesTa[viewMonth] : monthNamesEn[viewMonth]} {viewYear}
+          </span>
+
+          <button
+            type="button"
+            className="mm-date-picker__nav-btn"
+            onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); }}
+            onClick={handleNextMonth}
+            aria-label="Next month"
+          >
+            <i className="fas fa-chevron-right" />
+          </button>
+        </div>
+
+        {/* Notice when current month has no Muhurtham dates in Muhurtham mode */}
+        {mode === 'muhurtham' && currentMonthMuhurthamDays.length === 0 && (
+          <div className="mm-date-picker__notice">
+            <span>{lang === 'ta' ? 'இம்மாதத்தில் முகூர்த்த தேதிகள் இல்லை.' : 'No Subha Muhurtham dates this month.'}</span>
+            <button
+              type="button"
+              className="mm-date-picker__notice-link"
+              onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); }}
+              onClick={handleNextMonth}
+            >
+              {lang === 'ta' ? 'அடுத்த மாதம் →' : 'Next Month →'}
+            </button>
+          </div>
+        )}
+
+        {/* Muhurtham count indicator when in Muhurtham mode */}
+        {mode === 'muhurtham' && currentMonthMuhurthamDays.length > 0 && (
+          <div className="mm-date-picker__muhurtham-count">
+            <span className="mm-date-picker__gold-star">✦</span>
+            <span>
+              {currentMonthMuhurthamDays.length} {lang === 'ta' ? 'சுப முகூர்த்த நாட்கள்' : 'Subha Muhurtham dates this month'}
+            </span>
+          </div>
+        )}
+
+        {/* 3. Weekday Labels (MO TU WE TH FR SA SU) */}
+        <div className="mm-date-picker__weekdays">
+          {(lang === 'ta' ? weekdaysTa : weekdaysEn).map((day, idx) => (
+            <span key={idx} className="mm-date-picker__weekday">{day}</span>
+          ))}
+        </div>
+
+        {/* 4. Complete Unified Date Grid */}
+        <div
+          className="mm-date-picker__grid"
+          onMouseLeave={() => setHoverDate(null)}
+        >
+          {calendarDays.map((cDay) => {
+            if (!cDay.dayNum) {
+              return <div key={cDay.key} className="mm-date-picker__cell mm-date-picker__cell--empty" />;
+            }
+
+            let cellClass = 'mm-date-picker__cell';
+            if (cDay.isDisabled) cellClass += ' mm-date-picker__cell--disabled';
+            if (cDay.isPast) cellClass += ' mm-date-picker__cell--past';
+            if (cDay.isSingle) cellClass += ' mm-date-picker__cell--single';
+            if (cDay.isStart) cellClass += ' mm-date-picker__cell--start';
+            if (cDay.isEnd) cellClass += ' mm-date-picker__cell--end';
+            if (cDay.inRange) cellClass += ' mm-date-picker__cell--in-range';
+            if (cDay.isToday) cellClass += ' mm-date-picker__cell--today';
+            if (cDay.isMuhurtham) cellClass += ' mm-date-picker__cell--muhurtham';
+
+            return (
+              <button
+                key={cDay.key}
+                type="button"
+                className={cellClass}
+                disabled={cDay.isDisabled}
+                onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); }}
+                onMouseEnter={() => {
+                  if (tempStart && !tempEnd && !cDay.isDisabled) {
+                    setHoverDate(cDay.dateStr);
+                  }
+                }}
+                onClick={(e) => handleDateClick(cDay.dateStr, e)}
+                title={cDay.isMuhurtham ? (lang === 'ta' ? 'சுப முகூர்த்த நாள்' : 'Subha Muhurtham Date') : ''}
+              >
+                <span className="mm-date-picker__day-num">{cDay.dayNum}</span>
+                {cDay.isMuhurtham && <span className="mm-date-picker__muhurtham-dot">✦</span>}
+                {cDay.isToday && !cDay.isMuhurtham && <span className="mm-date-picker__today-dot" />}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 5. Selection Summary */}
+        <div className="mm-date-picker__summary">
+          {isCurrentSelectionMuhurtham && (
+            <span className="mm-date-picker__muhurtham-badge">✦ Subha Muhurtham</span>
+          )}
+
+          {tempStart && tempEnd ? (
+            <div className="mm-date-picker__summary-row">
+              <span className="mm-date-picker__summary-dates">{formatShortDate(tempStart)} – {formatShortDate(tempEnd)}</span>
+              <span className="mm-date-picker__summary-count">
+                ({eventDaysCount} {lang === 'ta' ? 'நாட்கள்' : (eventDaysCount === 1 ? 'Event Day' : 'Event Days')})
+              </span>
+            </div>
+          ) : tempStart ? (
+            <div className="mm-date-picker__summary-row">
+              <span className="mm-date-picker__summary-dates">{formatShortDate(tempStart)}</span>
+              <span className="mm-date-picker__summary-hint">{lang === 'ta' ? 'முடிவு தேதியைத் தேர்வு செய்க' : 'Select end date (or click Done)'}</span>
+            </div>
+          ) : (
+            <div className="mm-date-picker__summary-row">
+              <span className="mm-date-picker__summary-hint">{lang === 'ta' ? 'தேதியைத் தேர்ந்தெடுக்கவும்' : 'Select event date'}</span>
+            </div>
+          )}
+        </div>
+
+        {/* 6. Footer Actions: Clear & Done */}
+        <div className="mm-date-picker__footer">
+          {(tempStart || value) && (
+            <button
+              type="button"
+              className="mm-date-picker__btn mm-date-picker__btn--clear"
+              onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); }}
+              onClick={handleClear}
+            >
+              {lang === 'ta' ? 'நீக்கு' : 'Clear'}
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="mm-date-picker__btn mm-date-picker__btn--done"
+            disabled={!tempStart && !value}
+            onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); }}
+            onClick={handleDone}
+          >
+            {lang === 'ta' ? 'முடிந்தது' : 'Done'}
+          </button>
+        </div>
+      </div>
+    </>
+  );
 
   return (
     <div
       ref={containerRef}
+      tabIndex={0}
+      role="combobox"
+      aria-expanded={isOpen}
+      aria-haspopup="dialog"
+      aria-label={label}
       className={`search-field date-select-container ${isOpen ? 'active-field' : ''}`}
       onClick={(e) => {
         e.stopPropagation();
         safeToggle();
+      }}
+      onKeyDown={(e) => {
+        if (!isOpen && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown')) {
+          e.preventDefault();
+          safeToggle(true);
+        } else if (isOpen && e.key === 'Escape') {
+          e.preventDefault();
+          safeToggle(false);
+        }
       }}
     >
       <div className="field-label-row">
@@ -234,118 +648,12 @@ export default function DatePickerSelect({
       </div>
 
       <div className="field-value-row">
-        <div className="date-value-wrap">
-          <span className="field-value">{getFormattedDisplay()}</span>
-          {isSelectedAuspicious && (
-            <span className="muhurtham-badge-inline" title="Subha Muhurtham Date">
-              ✦ Subha Muhurtham
-            </span>
-          )}
-        </div>
-
-        <div className="date-controls-right">
-          {value && (
-            <button
-              className="btn-clear-date"
-              onClick={handleClearDate}
-              title="Clear Date"
-            >
-              <i className="fas fa-times" />
-            </button>
-          )}
-          <i className={`fas fa-chevron-down caret-icon ${isOpen ? 'rotated' : ''}`} />
-        </div>
+        <span className="field-value">{getFormattedDisplay()}</span>
+        <i className={`fas fa-chevron-down caret-icon ${isOpen ? 'rotated' : ''}`} />
       </div>
 
-      {/* LUXURY CALENDAR POPOVER */}
-      {isOpen && (
-        <div className="luxury-calendar-popover" onClick={(e) => e.stopPropagation()}>
-          {/* Preset Quick Actions */}
-          <div className="calendar-presets-bar">
-            <button className="preset-chip" onClick={handlePresetToday}>
-              {lang === 'ta' ? 'இன்று' : 'Today'}
-            </button>
-            <button className="preset-chip" onClick={handlePresetTomorrow}>
-              {lang === 'ta' ? 'நாளை' : 'Tomorrow'}
-            </button>
-            <button className="preset-chip" onClick={handlePresetWeekend}>
-              {lang === 'ta' ? 'இந்த வாரம்' : 'Weekend'}
-            </button>
-            <button className="preset-chip muhurtham-preset" onClick={handlePresetMuhurtham}>
-              ✦ {lang === 'ta' ? 'சுப முகூர்த்தம்' : 'Muhurtham'}
-            </button>
-          </div>
-
-          {/* Month Header Navigation */}
-          <div className="calendar-header-nav">
-            <button
-              className="btn-nav-month"
-              onClick={handlePrevMonth}
-              disabled={viewYear === currentYear && viewMonth <= currentMonth}
-            >
-              <i className="fas fa-chevron-left" />
-            </button>
-            <span className="month-title-label">
-              {lang === 'ta' ? monthNamesTa[viewMonth] : monthNamesEn[viewMonth]} {viewYear}
-            </span>
-            <button className="btn-nav-month" onClick={handleNextMonth}>
-              <i className="fas fa-chevron-right" />
-            </button>
-          </div>
-
-          {/* Weekday Headers */}
-          <div className="calendar-weekdays-grid">
-            {(lang === 'ta' ? daysOfWeekTa : daysOfWeekEn).map((day, idx) => (
-              <span key={idx} className="weekday-col">{day}</span>
-            ))}
-          </div>
-
-          {/* Days Grid */}
-          <div className="calendar-days-grid">
-            {calendarDays.map((cDay, idx) => {
-              if (!cDay.dayNum) {
-                return <span key={idx} className="calendar-day-cell empty-cell" />;
-              }
-
-              return (
-                <button
-                  key={idx}
-                  className={`calendar-day-cell ${cDay.isPast ? 'disabled-past' : ''} ${cDay.isSelected ? 'selected-day' : ''} ${cDay.isToday ? 'today-day' : ''} ${cDay.isAuspicious ? 'auspicious-day' : ''}`}
-                  disabled={cDay.isPast}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onChange(cDay.dateStr);
-                    safeToggle(false);
-                  }}
-                  title={cDay.isAuspicious ? 'Subha Muhurtham Date' : ''}
-                >
-                  <span className="day-number">{cDay.dayNum}</span>
-                  {cDay.isAuspicious && <span className="auspicious-star">✦</span>}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Popover Footer Info */}
-          <div className="calendar-footer-bar">
-            <span className="footer-legend">
-              <span className="legend-dot auspicious-dot">✦</span>
-              <span>{lang === 'ta' ? 'சுப முகூர்த்த நாள்' : 'Auspicious Muhurtham Day'}</span>
-            </span>
-            {value && (
-              <button
-                className="btn-apply-date"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  safeToggle(false);
-                }}
-              >
-                {lang === 'ta' ? 'உறுதி செய்' : 'Apply'}
-              </button>
-            )}
-          </div>
-        </div>
-      )}
+      {/* Render Single Coherent Card via Top-Level Portal */}
+      {isOpen && typeof document !== 'undefined' && createPortal(popoverMarkup, document.body)}
     </div>
   );
 }

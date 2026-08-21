@@ -622,90 +622,173 @@ export default function MahalDetailsPage({ slug }) {
             </section>
           </div>
 
-          {/* 14 & 15. RIGHT STICKY BOOKING PANEL (DESKTOP) */}
+          {/* RIGHT STICKY BOOKING & INFO SIDEBAR (DESKTOP) */}
           <div className="sidebar-booking-column">
-            <div className="desktop-sticky-card">
-              <div className="card-top-price-header">
-                <span className="lbl">{t('details.startingPrice')}</span>
-                <div className="amt-row">
-                  <span className="amt">{mahal.price}</span>
-                  <span className="unit">/{lang === 'ta' ? 'நாள்' : 'day'}</span>
+            <div className="desktop-sticky-stack">
+
+              {/* CARD 1: PRIMARY BOOKING & PRICING CARD */}
+              <div className="desktop-sticky-card">
+                <div className="card-top-price-header">
+                  <span className="lbl">{t('details.startingPrice')}</span>
+                  <div className="amt-row">
+                    <span className="amt">{mahal.price}</span>
+                    <span className="unit">/{lang === 'ta' ? 'நாள்' : 'day'}</span>
+                  </div>
+                  <span className="taxes-note">{t('details.taxesNote')}</span>
                 </div>
-                <span className="taxes-note">{t('details.taxesNote')}</span>
+
+                <div className="card-form-body">
+                  {/* Date Selection */}
+                  <div className="panel-field">
+                    <label>{t('details.eventDateLabel')}</label>
+                    <DatePickerSelect
+                      value={selectedDate}
+                      onChange={(d) => setSelectedDate(d)}
+                      placeholder={t('details.selectDatePlaceholder')}
+                    />
+                  </div>
+
+                  {/* Event Type */}
+                  <div className="panel-field">
+                    <label>{t('details.eventTypeLabel')}</label>
+                    <select
+                      className="panel-select"
+                      value={selectedEventType}
+                      onChange={(e) => setSelectedEventType(e.target.value)}
+                    >
+                      {mahal.eventTypes?.map((evt) => (
+                        <option key={evt} value={evt}>{evt}</option>
+                      )) || (
+                        <>
+                          <option value="Wedding">Wedding</option>
+                          <option value="Reception">Reception</option>
+                          <option value="Engagement">Engagement</option>
+                        </>
+                      )}
+                    </select>
+                  </div>
+
+                  {/* Guest Count */}
+                  <div className="panel-field">
+                    <label>{t('details.guestCountLabel')}: <strong>{selectedGuests} Guests</strong></label>
+                    <input
+                      type="range"
+                      min="100"
+                      max={mahal.capacityNum || 2000}
+                      step="50"
+                      value={selectedGuests}
+                      onChange={(e) => setSelectedGuests(Number(e.target.value))}
+                      className="panel-slider"
+                    />
+                  </div>
+
+                  {/* Pricing Summary Breakdown */}
+                  <div className="pricing-summary-card">
+                    <span className="breakdown-title">{t('details.priceBreakdownTitle')}</span>
+                    <div className="breakdown-row">
+                      <span>{t('details.hallRentalFee')}</span>
+                      <strong>{mahal.price}</strong>
+                    </div>
+                    <div className="breakdown-row">
+                      <span>Cleaning & Power</span>
+                      <span>Included</span>
+                    </div>
+                  </div>
+
+                  {/* Action CTAs */}
+                  <button className="btn-primary-book" onClick={handleOpenInquiry}>
+                    <i className="fas fa-calendar-check" /> {t('details.checkAvailability')}
+                  </button>
+
+                  <button className="btn-secondary-contact" onClick={handleOpenInquiry}>
+                    <i className="fas fa-envelope" /> {t('details.contactVenue')}
+                  </button>
+
+                  <div className="panel-trust-note">
+                    <i className="fas fa-shield-check" />
+                    <span>Direct venue communication • Best rate guaranteed</span>
+                  </div>
+                </div>
               </div>
 
-              <div className="card-form-body">
-                {/* Date Selection */}
-                <div className="panel-field">
-                  <label>{t('details.eventDateLabel')}</label>
-                  <DatePickerSelect
-                    value={selectedDate}
-                    onChange={(d) => setSelectedDate(d)}
-                    placeholder={t('details.selectDatePlaceholder')}
-                  />
-                </div>
-
-                {/* Event Type */}
-                <div className="panel-field">
-                  <label>{t('details.eventTypeLabel')}</label>
-                  <select
-                    className="panel-select"
-                    value={selectedEventType}
-                    onChange={(e) => setSelectedEventType(e.target.value)}
-                  >
-                    {mahal.eventTypes?.map((evt) => (
-                      <option key={evt} value={evt}>{evt}</option>
-                    )) || (
-                      <>
-                        <option value="Wedding">Wedding</option>
-                        <option value="Reception">Reception</option>
-                        <option value="Engagement">Engagement</option>
-                      </>
-                    )}
-                  </select>
-                </div>
-
-                {/* Guest Count */}
-                <div className="panel-field">
-                  <label>{t('details.guestCountLabel')}: <strong>{selectedGuests} Guests</strong></label>
-                  <input
-                    type="range"
-                    min="100"
-                    max={mahal.capacityNum || 2000}
-                    step="50"
-                    value={selectedGuests}
-                    onChange={(e) => setSelectedGuests(Number(e.target.value))}
-                    className="panel-slider"
-                  />
-                </div>
-
-                {/* Pricing Summary Breakdown */}
-                <div className="pricing-summary-card">
-                  <span className="breakdown-title">{t('details.priceBreakdownTitle')}</span>
-                  <div className="breakdown-row">
-                    <span>{t('details.hallRentalFee')}</span>
-                    <strong>{mahal.price}</strong>
+              {/* CARD 2: VENUE SPECS DIGEST WIDGET */}
+              <div className="sidebar-widget-card specs-widget">
+                <h4 className="widget-title">
+                  <i className="fas fa-list-check" /> {lang === 'ta' ? 'மஹால் சுருக்கம்' : 'Venue Specs Digest'}
+                </h4>
+                <div className="widget-specs-list">
+                  <div className="spec-row">
+                    <span className="spec-icon"><i className="fas fa-users" /></span>
+                    <span className="spec-name">{lang === 'ta' ? 'மண்டபம் கொள்ளளவு' : 'Hall Seating'}</span>
+                    <strong className="spec-value">{mahal.capacity}</strong>
                   </div>
-                  <div className="breakdown-row">
-                    <span>Cleaning & Power</span>
-                    <span>Included</span>
+                  <div className="spec-row">
+                    <span className="spec-icon"><i className="fas fa-utensils" /></span>
+                    <span className="spec-name">{lang === 'ta' ? 'உணவுக்கூடம்' : 'Dining Capacity'}</span>
+                    <strong className="spec-value">{mahal.diningCapacity || '400 Seats'}</strong>
                   </div>
-                </div>
-
-                {/* Action CTAs */}
-                <button className="btn-primary-book" onClick={handleOpenInquiry}>
-                  <i className="fas fa-calendar-check" /> {t('details.checkAvailability')}
-                </button>
-
-                <button className="btn-secondary-contact" onClick={handleOpenInquiry}>
-                  <i className="fas fa-envelope" /> {t('details.contactVenue')}
-                </button>
-
-                <div className="panel-trust-note">
-                  <i className="fas fa-shield-check" />
-                  <span>Direct venue communication • Best rate guaranteed</span>
+                  <div className="spec-row">
+                    <span className="spec-icon"><i className="fas fa-bed" /></span>
+                    <span className="spec-name">{lang === 'ta' ? 'தங்கும் அறைகள்' : 'AC Guest Rooms'}</span>
+                    <strong className="spec-value">{mahal.roomsDetails?.count ? `${mahal.roomsDetails.count} Rooms` : 'Available'}</strong>
+                  </div>
+                  <div className="spec-row">
+                    <span className="spec-icon"><i className="fas fa-car" /></span>
+                    <span className="spec-name">{lang === 'ta' ? 'வாகன நிறுத்துமிடம்' : 'Car Parking'}</span>
+                    <strong className="spec-value">{mahal.parkingCapacity || '150 Cars'}</strong>
+                  </div>
+                  <div className="spec-row">
+                    <span className="spec-icon"><i className="fas fa-bolt" /></span>
+                    <span className="spec-name">{lang === 'ta' ? 'மின்சார வசதி' : 'Power Backup'}</span>
+                    <strong className="spec-value">100% Generator</strong>
+                  </div>
                 </div>
               </div>
+
+              {/* CARD 3: HALL MANAGER ASSISTANCE & CALLBACK */}
+              <div className="sidebar-widget-card manager-widget">
+                <div className="manager-header">
+                  <div className="manager-avatar">
+                    <i className="fas fa-user-tie" />
+                  </div>
+                  <div className="manager-info">
+                    <h5 className="manager-name">{lang === 'ta' ? 'மஹால் மேலாளர் தொடர்பு' : 'Hall Manager Desk'}</h5>
+                    <span className="manager-status">
+                      <span className="online-dot" /> {lang === 'ta' ? 'நேரடி தொடர்பு' : 'Instant Support (<15 mins)'}
+                    </span>
+                  </div>
+                </div>
+                <p className="manager-desc">
+                  {lang === 'ta'
+                    ? 'சுப முகூர்த்த தேதிகள் மற்றும் சிறப்பு தள்ளுபடி பெற நேரடியாகத் தொடர்பு கொள்ளவும்.'
+                    : 'Need help checking Muhurtham dates or customizing food packages?'}
+                </p>
+                <div className="manager-actions">
+                  <button className="btn-widget-whatsapp" onClick={handleOpenInquiry}>
+                    <i className="fab fa-whatsapp" /> {lang === 'ta' ? 'வாட்ஸ்அப்' : 'WhatsApp'}
+                  </button>
+                  <button className="btn-widget-call" onClick={handleOpenInquiry}>
+                    <i className="fas fa-phone-alt" /> {lang === 'ta' ? 'அழைக்கவும்' : 'Call Manager'}
+                  </button>
+                </div>
+              </div>
+
+              {/* CARD 4: MADURAI MAHALS VERIFICATION SHIELD */}
+              <div className="sidebar-widget-card trust-shield-widget">
+                <div className="shield-header">
+                  <i className="fas fa-shield-alt" />
+                  <div>
+                    <h5>{lang === 'ta' ? 'மதுரை மஹால்ஸ் தர உத்தரவாதம்' : '100% Verified Venue'}</h5>
+                    <span>{lang === 'ta' ? 'நேரடி மஹால் பதிவு' : 'Audit Guarantee'}</span>
+                  </div>
+                </div>
+                <ul className="shield-checklist">
+                  <li><i className="fas fa-check-circle" /> {lang === 'ta' ? 'நேரடி ஆய்வு செய்யப்பட்ட மஹால்' : 'On-Site Quality Hand-Inspected'}</li>
+                  <li><i className="fas fa-check-circle" /> {lang === 'ta' ? 'மறைமுக கட்டணம் எதுவுமில்லை' : 'Zero Hidden Fees / Direct Tariff Lock'}</li>
+                  <li><i className="fas fa-check-circle" /> {lang === 'ta' ? 'உடனடி ரசீது & தேதி உறுதி' : 'Official Muhurtham Date Slip'}</li>
+                </ul>
+              </div>
+
             </div>
           </div>
         </div>

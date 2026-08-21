@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react';
 import { LanguageProvider } from './context/LanguageContext';
+import { AuthProvider } from './auth/AuthContext';
+import { VenueProvider } from './context/VenueContext';
+import RoleRoute from './auth/RoleRoute';
 import ScrollProgress from './components/ScrollProgress';
 import Header from './components/Header';
 import Hero from './components/Hero';
@@ -14,23 +17,49 @@ import BackToTop from './components/BackToTop';
 import ExplorePage from './components/ExplorePage';
 import MahalDetailsPage from './components/MahalDetailsPage';
 import BookingReviewPage from './components/BookingReviewPage';
+import LoginPage from './components/auth/LoginPage';
+import SignupPage from './components/auth/SignupPage';
+import ForgotPasswordPage from './components/auth/ForgotPasswordPage';
+import ResetPasswordPage from './components/auth/ResetPasswordPage';
+import CustomerDashboard from './components/customer/CustomerDashboard';
+import OwnerDashboard from './components/owner/OwnerDashboard';
 import ErrorBoundary from './components/ErrorBoundary';
 
 export default function App() {
   const [currentPath, setCurrentPath] = useState(window.location.pathname);
+  const [portalMode, setPortalMode] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('portal') || '';
+  });
 
   useEffect(() => {
     const handlePopState = () => {
       setCurrentPath(window.location.pathname);
+      const params = new URLSearchParams(window.location.search);
+      setPortalMode(params.get('portal') || '');
     };
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  const isOwnerRoute =
+    portalMode === 'owner' ||
+    currentPath.startsWith('/owner') ||
+    currentPath.startsWith('/partner') ||
+    currentPath.startsWith('/dashboard') ||
+    currentPath.startsWith('/admin');
+
+  const isLoginRoute = currentPath.startsWith('/login');
+  const isSignupRoute = currentPath.startsWith('/signup');
+  const isForgotPasswordRoute = currentPath.startsWith('/forgot-password');
+  const isResetPasswordRoute = currentPath.startsWith('/reset-password');
+  const isCustomerDashboardRoute = currentPath.startsWith('/customer');
   const isBookingReviewRoute = currentPath.startsWith('/booking-review') || currentPath.includes('/review');
   const isExploreRoute = currentPath.startsWith('/explore');
   const isMahalDetailsRoute = currentPath.startsWith('/mahal') && !isBookingReviewRoute;
+
+  const isAuthPage = isLoginRoute || isSignupRoute || isForgotPasswordRoute || isResetPasswordRoute;
 
   const locationSlug = isExploreRoute ? currentPath.replace('/explore/', '').replace('/explore', '') || 'all' : 'all';
   const mahalSlug = isMahalDetailsRoute
@@ -41,33 +70,62 @@ export default function App() {
 
   return (
     <LanguageProvider>
-      <ScrollProgress />
-      <Header />
-
-      <main style={{ minHeight: '80vh' }}>
-        <ErrorBoundary key={currentPath}>
-          {isBookingReviewRoute ? (
-            <BookingReviewPage slug={mahalSlug} />
-          ) : isMahalDetailsRoute ? (
-            <MahalDetailsPage slug={mahalSlug} />
-          ) : isExploreRoute ? (
-            <ExplorePage initialLocationSlug={locationSlug} />
+      <AuthProvider>
+        <VenueProvider>
+          {isOwnerRoute ? (
+            <ErrorBoundary key="owner-dashboard">
+              <RoleRoute allowedRoles={['mahal_owner', 'admin']}>
+                <OwnerDashboard />
+              </RoleRoute>
+            </ErrorBoundary>
+          ) : isAuthPage ? (
+            <ErrorBoundary key={currentPath}>
+              {isLoginRoute ? (
+                <LoginPage />
+              ) : isSignupRoute ? (
+                <SignupPage />
+              ) : isForgotPasswordRoute ? (
+                <ForgotPasswordPage />
+              ) : (
+                <ResetPasswordPage />
+              )}
+            </ErrorBoundary>
           ) : (
             <>
-              <Hero />
-              <FeaturedMahals />
-              <Categories />
-              <WhyChooseUs />
-              <Venues />
-              <Testimonials />
-              <CTABanner />
+              <ScrollProgress />
+              <Header />
+
+              <main style={{ minHeight: '80vh' }}>
+                <ErrorBoundary key={currentPath}>
+                  {isCustomerDashboardRoute ? (
+                    <RoleRoute allowedRoles={['customer', 'admin']}>
+                      <CustomerDashboard />
+                    </RoleRoute>
+                  ) : isBookingReviewRoute ? (
+                    <BookingReviewPage slug={mahalSlug} />
+                  ) : isMahalDetailsRoute ? (
+                    <MahalDetailsPage slug={mahalSlug} />
+                  ) : isExploreRoute ? (
+                    <ExplorePage initialLocationSlug={locationSlug} />
+                  ) : (
+                    <>
+                      <Hero />
+                      <FeaturedMahals />
+                      <Venues />
+                      <WhyChooseUs />
+                      <Categories />
+                      <Testimonials />
+                    </>
+                  )}
+                </ErrorBoundary>
+              </main>
+
+              <Footer hideNewsletter={isCustomerDashboardRoute || isExploreRoute || isMahalDetailsRoute || isBookingReviewRoute} />
+              <BackToTop />
             </>
           )}
-        </ErrorBoundary>
-      </main>
-
-      <Footer hideNewsletter={isExploreRoute || isMahalDetailsRoute || isBookingReviewRoute} />
-      <BackToTop />
+        </VenueProvider>
+      </AuthProvider>
     </LanguageProvider>
   );
 }

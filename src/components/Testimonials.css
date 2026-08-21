@@ -1,80 +1,153 @@
-/* ══════════════════════════════════════════
-   TESTIMONIALS — EMERALD ROYALE
-══════════════════════════════════════════ */
-.testi-section {
-  background: var(--cream);
+/* ══════════════════════════════════════════════════════════
+   TESTIMONIALS — INFINITE CONTINUOUS MOVING MARQUEE SYSTEM
+   Cream Ivory #FFFDF9 · Royal Emerald #0B3B2D · Warm Gold #D4AF37
+  ══════════════════════════════════════════════════════════ */
+
+.testi-gsap-section {
+  background-color: #FFFDF9;
+  padding: 90px 0 100px;
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid rgba(212, 175, 55, 0.2);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
 }
 
-.testi-carousel-wrap {
-  margin-top: var(--space-7);
+/* ── INTRO HEADER ── */
+.testi-intro-header {
+  text-align: center;
+  max-width: 680px;
+  margin: 0 auto 48px;
 }
 
-.testi-swiper {
-  padding-bottom: 56px !important;
+.testi-label-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: #B89228;
+  background: #FFF8EE;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  padding: 6px 18px;
+  border-radius: 9999px;
+  margin-bottom: 14px;
 }
 
-.testi-swiper .swiper-pagination-bullet {
-  width: 8px;
-  height: 8px;
-  background: var(--text-tertiary);
-  opacity: 0.3;
-  transition: all var(--duration-normal);
+.testi-headline {
+  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  font-size: clamp(2.2rem, 3.8vw, 3.2rem);
+  font-weight: 700;
+  color: #0B3B2D;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  margin-bottom: 10px;
 }
 
-.testi-swiper .swiper-pagination-bullet-active {
-  background: var(--emerald) !important;
-  opacity: 1;
-  width: 24px;
-  border-radius: 4px;
+.testi-subline {
+  font-size: 0.98rem;
+  color: #64748B;
+  line-height: 1.6;
 }
 
-.testi-card {
-  background: var(--pure-white);
-  padding: var(--space-5) var(--space-4);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border);
-  transition: all var(--duration-slow) var(--ease-out);
-  height: 100%;
+/* ── CONTINUOUS INFINITE MOVING MARQUEE ── */
+.testi-track-viewport {
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+  padding: 12px 0 20px;
+  mask-image: linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%);
+}
+
+.testi-infinite-track {
+  display: flex;
+  gap: 24px;
+  width: max-content;
+  align-items: stretch;
+  animation: continuousMarquee 38s linear infinite;
+  will-change: transform;
+}
+
+.testi-infinite-track:hover {
+  animation-play-state: paused;
+}
+
+@keyframes continuousMarquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+/* ── LUXURY TESTIMONIAL CARD (380px wide) ── */
+.testi-luxury-card {
+  flex: 0 0 380px;
+  width: 380px;
+  background: #FFFFFF;
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  border-radius: 22px;
+  padding: 28px 26px 24px;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 10px 30px rgba(11, 59, 45, 0.04);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.35s ease;
 }
 
-.testi-card:hover {
-  border-color: var(--border-emerald);
-  box-shadow: var(--shadow-md);
-  transform: translateY(-4px);
+.testi-luxury-card:hover {
+  transform: translateY(-8px) scale(1.015);
+  box-shadow: 0 20px 45px rgba(11, 59, 45, 0.1), 0 0 1px rgba(212, 175, 55, 0.4);
+  border-color: rgba(212, 175, 55, 0.6);
+}
+
+.testi-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
 }
 
 .testi-stars {
   display: flex;
-  gap: 3px;
-  margin-bottom: var(--space-3);
+  gap: 4px;
 }
 
 .testi-stars i {
-  color: var(--champagne);
-  font-size: 0.8rem;
+  color: #D4AF37;
+  font-size: 0.85rem;
 }
 
-.testi-text {
-  font-family: var(--font-serif);
-  font-size: 1.05rem;
+.card-quote-watermark {
+  font-size: 1.4rem;
+  color: rgba(212, 175, 55, 0.25);
+}
+
+.testi-quote-text {
+  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  font-size: 1rem;
   font-style: italic;
-  line-height: 1.75;
-  color: var(--text-secondary);
-  margin-bottom: var(--space-4);
-  flex: 1;
+  line-height: 1.65;
+  color: #1E293B;
+  margin-bottom: 24px;
+  flex-grow: 1;
 }
 
-.testi-author {
+.testi-author-row {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(212, 175, 55, 0.18);
 }
 
-.testi-avatar {
+.testi-avatar-circle {
   width: 44px;
   height: 44px;
   border-radius: 50%;
@@ -83,18 +156,42 @@
   justify-content: center;
   font-weight: 700;
   font-size: 1rem;
-  color: var(--pure-white);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
   flex-shrink: 0;
 }
 
-.testi-name {
-  font-weight: 600;
-  font-size: 0.95rem;
-  color: var(--text-primary);
+.testi-author-meta {
+  display: flex;
+  flex-direction: column;
 }
 
-.testi-role {
-  font-size: 0.8rem;
-  color: var(--text-tertiary);
+.testi-author-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0B3B2D;
+  margin: 0;
+}
+
+.testi-author-role {
+  font-size: 0.78rem;
+  color: #64748B;
   margin-top: 2px;
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 768px) {
+  .testi-gsap-section {
+    padding: 60px 0 75px;
+  }
+
+  .testi-luxury-card {
+    flex: 0 0 300px;
+    width: 300px;
+    padding: 22px 20px 20px;
+  }
+
+  .testi-quote-text {
+    font-size: 0.92rem;
+  }
 }

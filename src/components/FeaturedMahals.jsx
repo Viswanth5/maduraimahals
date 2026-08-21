@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLanguage } from '../context/LanguageContext';
+import { useVenue } from '../context/VenueContext';
 import './FeaturedMahals.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -77,9 +78,9 @@ const MAHALS = [
 
 export default function FeaturedMahals() {
   const { lang, t } = useLanguage();
+  const { toggleSaveMahal, isMahalSaved } = useVenue();
   const [activeIndex, setActiveIndex] = useState(0);
   const [progress, setProgress] = useState(0);
-  const [favorites, setFavorites] = useState({});
 
   const sectionRef = useRef(null);
   const headerRef = useRef(null);
@@ -118,32 +119,45 @@ export default function FeaturedMahals() {
   }, [activeIndex, startSpotlightTimer]);
 
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      if (headerRef.current) {
-        gsap.fromTo(headerRef.current,
-          { opacity: 0, y: 35 },
-          {
-            opacity: 1, y: 0, duration: 1, ease: 'power3.out',
-            scrollTrigger: { trigger: headerRef.current, start: 'top 85%' },
-          }
-        );
-      }
-
-      cardsRef.current.forEach((el, i) => {
-        if (el) {
-          gsap.fromTo(el,
-            { opacity: 0, y: 40 },
+    let ctx = null;
+    const timer = setTimeout(() => {
+      if (!sectionRef.current) return;
+      ctx = gsap.context(() => {
+        if (headerRef.current) {
+          gsap.fromTo(headerRef.current,
+            { opacity: 0, y: 35 },
             {
-              opacity: 1, y: 0, duration: 0.9, ease: 'power3.out',
-              scrollTrigger: { trigger: el, start: 'top 88%' },
-              delay: i * 0.08,
+              opacity: 1, y: 0, duration: 1, ease: 'power3.out',
+              scrollTrigger: { trigger: headerRef.current, start: 'top 85%' },
             }
           );
         }
-      });
-    }, sectionRef);
 
-    return () => ctx.revert();
+        cardsRef.current.forEach((el, i) => {
+          if (el) {
+            gsap.fromTo(el,
+              { opacity: 0, y: 40 },
+              {
+                opacity: 1, y: 0, duration: 0.9, ease: 'power3.out',
+                scrollTrigger: { trigger: el, start: 'top 88%' },
+                delay: i * 0.08,
+              }
+            );
+          }
+        });
+      }, sectionRef);
+    }, 50);
+
+    return () => {
+      clearTimeout(timer);
+      if (ctx) {
+        try {
+          ctx.revert();
+        } catch {
+          // Safe unmount
+        }
+      }
+    };
   }, []);
 
   const handleSpotlightSelect = (index) => {
@@ -232,11 +246,15 @@ export default function FeaturedMahals() {
                   {/* Top Bar Badges */}
                   <span className="spotlight-pill-badge">{mahal.category}</span>
                   <button
-                    className={`spotlight-heart-btn ${favorites[mahal.id] ? 'active' : ''}`}
-                    onClick={(e) => toggleFavorite(mahal.id, e)}
-                    aria-label="Save venue"
+                    className={`spotlight-heart-btn ${isMahalSaved(mahal.id) ? 'active' : ''}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleSaveMahal(mahal.id);
+                    }}
+                    aria-label={isMahalSaved(mahal.id) ? 'Remove from saved' : 'Save venue'}
+                    title={isMahalSaved(mahal.id) ? 'Saved' : 'Save'}
                   >
-                    <i className={`${favorites[mahal.id] ? 'fas' : 'far'} fa-heart`} />
+                    <i className={`${isMahalSaved(mahal.id) ? 'fas' : 'far'} fa-heart`} />
                   </button>
 
                   {/* Gold Vertical Accent Line for Spotlighted Venue */}

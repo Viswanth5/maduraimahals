@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useLanguage } from '../context/LanguageContext';
+import { useVenue } from '../context/VenueContext';
 import { ALL_MAHALS, POPULAR_LOCATIONS } from '../data/mahals';
 import SearchSelect from './SearchSelect';
 import DatePickerSelect from './DatePickerSelect';
+import { isSubhaMuhurthamDate } from '../data/muhurthamDates';
 import './ExplorePage.css';
 
 const LOCATIONS = [
@@ -16,6 +18,22 @@ const LOCATIONS = [
   'Goripalayam',
   'Villapuram',
   'Arapalayam',
+];
+
+const PURPOSE_OPTIONS = [
+  { val: 'any', labelEn: 'Any Purpose', labelTa: 'அனைத்து நிகழ்வுகள்' },
+  { val: 'wedding', labelEn: 'Wedding', labelTa: 'திருமணம்' },
+  { val: 'reception', labelEn: 'Reception', labelTa: 'வரவேற்பு' },
+  { val: 'engagement', labelEn: 'Engagement', labelTa: 'நிச்சயதார்த்தம்' },
+  { val: 'birthday', labelEn: 'Birthday Party', labelTa: 'பிறந்தநாள் விழா' },
+  { val: 'family', labelEn: 'Family Function', labelTa: 'குடும்ப விழா' },
+  { val: 'conference', labelEn: 'Conference', labelTa: 'மாநாடு' },
+  { val: 'meeting', labelEn: 'Business Meeting', labelTa: 'வணிக சந்திப்பு' },
+  { val: 'corporate', labelEn: 'Corporate Event', labelTa: 'நிறுவன நிகழ்ச்சி' },
+  { val: 'seminar', labelEn: 'Seminar / Workshop', labelTa: 'கருத்தரங்கு' },
+  { val: 'baby_shower', labelEn: 'Baby Shower', labelTa: 'வளைகாப்பு' },
+  { val: 'cultural', labelEn: 'Cultural Event', labelTa: 'கலாச்சார நிகழ்வு' },
+  { val: 'other', labelEn: 'Other Event', labelTa: 'மற்ற நிகழ்வுகள்' },
 ];
 
 const AMENITY_OPTIONS = [
@@ -36,11 +54,13 @@ const AMENITY_OPTIONS = [
 
 export default function ExplorePage({ initialLocationSlug = 'all' }) {
   const { lang, t } = useLanguage();
+  const { toggleSaveMahal, isMahalSaved } = useVenue();
 
   // Search & Filter State
   const [searchLocation, setSearchLocation] = useState('All Areas');
   const [searchCapacity, setSearchCapacity] = useState('any');
   const [searchBudget, setSearchBudget] = useState('any');
+  const [searchPurpose, setSearchPurpose] = useState('any');
   const [searchDate, setSearchDate] = useState('');
 
   const [activeAreaSlug, setActiveAreaSlug] = useState(initialLocationSlug);
@@ -49,21 +69,21 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
   const [sortBy, setSortBy] = useState('recommended');
 
   // UI Control States
-  const [openDropdown, setOpenDropdown] = useState(null); // 'location' | 'capacity' | 'budget' | 'sort'
+  const [openDropdown, setOpenDropdown] = useState(null); // 'location' | 'capacity' | 'budget' | 'purpose' | 'date' | 'sort'
   const [showFilterPanel, setShowFilterPanel] = useState(false);
   const [showMobileBottomSheet, setShowMobileBottomSheet] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [visibleCount, setVisibleCount] = useState(9);
 
   const searchWidgetRef = useRef(null);
-  const dateInputRef = useRef(null);
 
-  // Synchronize state from URL query parameters (Location, Capacity, Budget, Date)
+  // Synchronize state from URL query parameters
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const locParam = params.get('location');
     const capParam = params.get('capacity');
     const budgetParam = params.get('budget');
+    const purposeParam = params.get('purpose');
     const dateParam = params.get('date');
 
     if (locParam) {
@@ -82,6 +102,7 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
 
     if (capParam) setSearchCapacity(capParam);
     if (budgetParam) setSearchBudget(budgetParam);
+    if (purposeParam) setSearchPurpose(purposeParam);
     if (dateParam) setSearchDate(dateParam);
   }, [initialLocationSlug]);
 
@@ -123,7 +144,7 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
     setIsLoading(true);
     setTimeout(() => {
       setIsLoading(false);
-    }, 300);
+    }, 280);
   };
 
   const handleSearchSubmit = (e) => {
@@ -131,17 +152,6 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
     setOpenDropdown(null);
     setVisibleCount(9);
     triggerLoading();
-  };
-
-  const handleDateFieldClick = () => {
-    setOpenDropdown(null);
-    if (dateInputRef.current) {
-      if (typeof dateInputRef.current.showPicker === 'function') {
-        try { dateInputRef.current.showPicker(); } catch { dateInputRef.current.focus(); }
-      } else {
-        dateInputRef.current.focus();
-      }
-    }
   };
 
   const toggleAmenity = (id) => {
@@ -154,6 +164,7 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
     setSearchLocation('All Areas');
     setSearchCapacity('any');
     setSearchBudget('any');
+    setSearchPurpose('any');
     setSearchDate('');
     setActiveAreaSlug('all');
     setSelectedAmenities([]);
@@ -169,7 +180,7 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
   // Filter & Sort Logic
   const filteredMahals = useMemo(() => {
     return ALL_MAHALS.filter(mahal => {
-      // Location filter
+      // 1. Location filter
       if (activeAreaSlug !== 'all') {
         const targetArea = POPULAR_LOCATIONS.find(l => l.slug === activeAreaSlug)?.label;
         if (targetArea && !mahal.area.toLowerCase().includes(targetArea.toLowerCase())) {
@@ -181,7 +192,7 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
         }
       }
 
-      // Capacity filter
+      // 2. Capacity filter
       if (searchCapacity !== 'any') {
         const cap = parseInt(searchCapacity, 10);
         if (cap === 100 && mahal.capacityNum > 100) return false;
@@ -191,7 +202,7 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
         if (cap === 2000 && mahal.capacityNum < 1000) return false;
       }
 
-      // Budget filter
+      // 3. Budget filter
       if (searchBudget !== 'any') {
         const b = parseInt(searchBudget, 10);
         if (b === 50000 && mahal.priceNum > 50000) return false;
@@ -201,12 +212,34 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
         if (b === 1000000 && mahal.priceNum < 500000) return false;
       }
 
-      // Rating filter
+      // 4. Purpose / Event Type filter
+      if (searchPurpose && searchPurpose !== 'any') {
+        const p = searchPurpose.toLowerCase();
+        const matchesPurpose = mahal.eventTypes?.some(et => {
+          const etLower = et.toLowerCase();
+          if (p === 'wedding') return etLower.includes('wedding');
+          if (p === 'reception') return etLower.includes('reception');
+          if (p === 'engagement') return etLower.includes('engagement');
+          if (p === 'birthday') return etLower.includes('birthday') || etLower.includes('party');
+          if (p === 'family') return etLower.includes('family') || etLower.includes('function');
+          if (p === 'conference') return etLower.includes('conference');
+          if (p === 'meeting') return etLower.includes('meeting') || etLower.includes('business') || etLower.includes('corporate');
+          if (p === 'corporate') return etLower.includes('corporate') || etLower.includes('conference') || etLower.includes('meeting');
+          if (p === 'seminar') return etLower.includes('seminar') || etLower.includes('workshop') || etLower.includes('conference');
+          if (p === 'baby_shower') return etLower.includes('baby') || etLower.includes('shower') || etLower.includes('family');
+          if (p === 'cultural') return etLower.includes('cultural') || etLower.includes('traditional');
+          if (p === 'other') return true;
+          return etLower.includes(p);
+        });
+        if (!matchesPurpose) return false;
+      }
+
+      // 5. Rating filter
       if (minRating !== 'any') {
         if (mahal.rating < parseFloat(minRating)) return false;
       }
 
-      // Amenities filter
+      // 6. Amenities filter
       if (selectedAmenities.length > 0) {
         const hasAll = selectedAmenities.every(a => mahal.amenities?.includes(a));
         if (!hasAll) return false;
@@ -220,10 +253,17 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
       if (sortBy === 'popular') return b.capacityNum - a.capacityNum;
       return 0; // recommended
     });
-  }, [activeAreaSlug, searchLocation, searchCapacity, searchBudget, minRating, selectedAmenities, sortBy]);
+  }, [activeAreaSlug, searchLocation, searchCapacity, searchBudget, searchPurpose, minRating, selectedAmenities, sortBy]);
 
   const displayedMahals = filteredMahals.slice(0, visibleCount);
-  const activeFiltersCount = selectedAmenities.length + (minRating !== 'any' ? 1 : 0) + (searchCapacity !== 'any' ? 1 : 0) + (searchBudget !== 'any' ? 1 : 0) + (searchLocation !== 'All Areas' ? 1 : 0);
+  const activeFiltersCount =
+    selectedAmenities.length +
+    (minRating !== 'any' ? 1 : 0) +
+    (searchCapacity !== 'any' ? 1 : 0) +
+    (searchBudget !== 'any' ? 1 : 0) +
+    (searchPurpose !== 'any' ? 1 : 0) +
+    (searchDate ? 1 : 0) +
+    (searchLocation !== 'All Areas' ? 1 : 0);
 
   // Formatted Field Displays
   const getLocationDisplay = () => {
@@ -253,11 +293,10 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
     }
   };
 
-  const getDateDisplay = () => {
-    if (!searchDate) return lang === 'ta' ? 'தேதியைத் தேர்ந்தெடுக்கவும்' : 'Select Date';
-    const [y, m, d] = searchDate.split('-');
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return `${parseInt(d)} ${months[parseInt(m) - 1]} ${y}`;
+  const getPurposeDisplay = () => {
+    const item = PURPOSE_OPTIONS.find(p => p.val === searchPurpose);
+    if (!item || item.val === 'any') return lang === 'ta' ? 'அனைத்து நிகழ்வுகள்' : 'Any Purpose';
+    return lang === 'ta' ? item.labelTa : item.labelEn;
   };
 
   const getSortDisplay = () => {
@@ -270,12 +309,26 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
     }
   };
 
-  // Amenity Label Resolver
   const getAmenityLabel = (amenityId) => {
     const item = AMENITY_OPTIONS.find(a => a.id === amenityId);
     if (!item) return amenityId;
     return lang === 'ta' ? item.labelTa : item.labelEn;
   };
+
+  // Active filters summary breadcrumb string
+  const activeCriteriaSummary = useMemo(() => {
+    const parts = [];
+    if (searchPurpose !== 'any') parts.push(getPurposeDisplay());
+    if (searchLocation !== 'All Areas') parts.push(searchLocation);
+    if (searchCapacity !== 'any') parts.push(getCapacityDisplay());
+    if (searchBudget !== 'any') parts.push(getBudgetDisplay());
+    if (searchDate) {
+      const firstDate = searchDate.includes(' to ') ? searchDate.split(' to ')[0].trim() : searchDate.trim();
+      const isMuhurtham = isSubhaMuhurthamDate(firstDate);
+      parts.push(isMuhurtham ? `✦ Subha Muhurtham · ${searchDate}` : `Date: ${searchDate}`);
+    }
+    return parts.join(' · ');
+  }, [searchPurpose, searchLocation, searchCapacity, searchBudget, searchDate, lang]);
 
   return (
     <div className="explore-page-wrapper">
@@ -293,12 +346,12 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
             </p>
           </div>
 
-          {/* ── 2. SEARCH & FILTER CONTROLS BAR ── */}
+          {/* ── 2. BALANCED PROFESSIONAL SEARCH CONTROLS BAR ── */}
           <div
             ref={searchWidgetRef}
             className={`explore-search-controls ${openDropdown ? 'has-dropdown-open' : ''}`}
           >
-            {/* LOCATION FIELD */}
+            {/* 1. LOCATION */}
             <SearchSelect
               icon="fas fa-map-marker-alt"
               label={t('hero.search.location')}
@@ -321,7 +374,7 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
 
             <div className="explore-search-divider" />
 
-            {/* CAPACITY FIELD */}
+            {/* 2. CAPACITY */}
             <SearchSelect
               icon="fas fa-users"
               label={t('hero.search.capacity')}
@@ -346,7 +399,7 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
 
             <div className="explore-search-divider" />
 
-            {/* BUDGET FIELD */}
+            {/* 3. BUDGET */}
             <SearchSelect
               icon="fas fa-wallet"
               label={t('hero.search.budget')}
@@ -371,7 +424,28 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
 
             <div className="explore-search-divider" />
 
-            {/* DATE FIELD */}
+            {/* 4. PURPOSE / EVENT TYPE */}
+            <SearchSelect
+              icon="fas fa-calendar-check"
+              label={t('hero.search.purpose') || (lang === 'ta' ? 'நிகழ்வு' : 'Purpose')}
+              displayValue={getPurposeDisplay()}
+              selectedValue={searchPurpose}
+              options={PURPOSE_OPTIONS.map(opt => ({
+                val: opt.val,
+                label: lang === 'ta' ? opt.labelTa : opt.labelEn,
+              }))}
+              isOpen={openDropdown === 'purpose'}
+              onToggle={(state) => setOpenDropdown(state === false ? null : (prev => prev === 'purpose' ? null : 'purpose'))}
+              onChange={(val) => {
+                setSearchPurpose(val);
+                triggerLoading();
+              }}
+              hasActiveDot={searchPurpose !== 'any'}
+            />
+
+            <div className="explore-search-divider" />
+
+            {/* 5. DATE (CONTAINED OVERLAY) */}
             <DatePickerSelect
               label={t('hero.search.date')}
               value={searchDate}
@@ -384,7 +458,7 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
               lang={lang}
             />
 
-            {/* SEARCH BUTTON */}
+            {/* 6. SEARCH BUTTON */}
             <button className="explore-submit-btn" onClick={handleSearchSubmit} aria-label="Search mahals">
               <i className="fas fa-search" />
               <span>{t('hero.search.searchBtn')}</span>
@@ -421,12 +495,20 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
           {/* TOOLBAR HEADER */}
           <div className="explore-results-toolbar">
             <div className="results-count-group">
-              <h2 className="results-title-heading">
-                {lang === 'ta' ? 'மதுரையில் உள்ள மஹால்கள்' : 'Mahals in Madurai'}
-              </h2>
-              <span className="results-count-text">
-                ({filteredMahals.length} {lang === 'ta' ? 'மஹால்கள் உள்ளன' : 'Mahals Found'})
-              </span>
+              <div className="results-count-headline">
+                <h2 className="results-title-heading">
+                  {lang === 'ta' ? 'மதுரையில் உள்ள மஹால்கள்' : 'Mahals in Madurai'}
+                </h2>
+                <span className="results-count-text">
+                  ({filteredMahals.length} {lang === 'ta' ? 'மஹால்கள் உள்ளன' : 'Mahals Found'})
+                </span>
+              </div>
+              {activeCriteriaSummary && (
+                <div className="results-criteria-summary">
+                  <span className="for-label">{lang === 'ta' ? 'தேடல் விபரம்:' : 'For:'}</span>
+                  <span className="criteria-text">{activeCriteriaSummary}</span>
+                </div>
+              )}
             </div>
 
             <div className="toolbar-right-actions">
@@ -508,6 +590,23 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
                   <i className="fas fa-times" onClick={() => setSearchBudget('any')} />
                 </span>
               )}
+              {searchPurpose !== 'any' && (
+                <span className="active-chip">
+                  <span>Purpose: {getPurposeDisplay()}</span>
+                  <i className="fas fa-times" onClick={() => setSearchPurpose('any')} />
+                </span>
+              )}
+              {searchDate && (
+                <span className="active-chip">
+                  <span>
+                    {(() => {
+                      const firstDate = searchDate.includes(' to ') ? searchDate.split(' to ')[0].trim() : searchDate.trim();
+                      return isSubhaMuhurthamDate(firstDate) ? `✦ Muhurtham: ${searchDate}` : `Date: ${searchDate}`;
+                    })()}
+                  </span>
+                  <i className="fas fa-times" onClick={() => setSearchDate('')} />
+                </span>
+              )}
               {minRating !== 'any' && (
                 <span className="active-chip">
                   <span>Rating: {minRating}+ ★</span>
@@ -527,7 +626,7 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
             </div>
           )}
 
-          {/* ── 5. DESKTOP FILTER PANEL (STRUCTURED & RESTRAINED) ── */}
+          {/* ── 5. DESKTOP FILTER PANEL ── */}
           {showFilterPanel && (
             <div className="desktop-filter-card">
               <div className="filter-card-header">
@@ -602,9 +701,8 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
             </div>
           )}
 
-          {/* ── 6. FOUR-COLUMN DESKTOP VENUE GRID ── */}
+          {/* ── 6. VENUE GRID ── */}
           {isLoading ? (
-            /* SKELETON LOADERS (3-COLUMN GRID) */
             <div className="explore-3col-grid">
               {[1, 2, 3, 4, 5, 6].map(n => (
                 <div key={n} className="mahal-skeleton-card">
@@ -620,7 +718,6 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
               ))}
             </div>
           ) : filteredMahals.length === 0 ? (
-            /* EMPTY RESULTS STATE */
             <div className="explore-empty-container">
               <div className="empty-state-icon">
                 <i className="fas fa-building" />
@@ -632,7 +729,6 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
               </button>
             </div>
           ) : (
-            /* 3-COLUMN DESKTOP MAHAL CARDS GRID */
             <div className="explore-3col-grid">
               {displayedMahals.map((mahal) => (
                 <div
@@ -657,6 +753,19 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
                         <span>{lang === 'ta' ? 'சரிபார்க்கப்பட்டது' : 'Verified Venue'}</span>
                       </span>
                     )}
+
+                    {/* Heart Bookmark Button */}
+                    <button
+                      className={`venue-save-btn ${isMahalSaved(mahal.id) ? 'saved' : ''}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleSaveMahal(mahal.id);
+                      }}
+                      aria-label={isMahalSaved(mahal.id) ? 'Remove from Saved' : 'Save this Mahal'}
+                      title={isMahalSaved(mahal.id) ? (lang === 'ta' ? 'சேமிப்பிலிருந்து நீக்கு' : 'Remove from Saved') : (lang === 'ta' ? 'மஹால் சேமிக்க' : 'Save to Favorites')}
+                    >
+                      <i className={isMahalSaved(mahal.id) ? 'fas fa-heart' : 'far fa-heart'} />
+                    </button>
                   </div>
 
                   {/* Card Content Body */}
@@ -687,7 +796,7 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
                       </span>
                     </div>
 
-                    {/* Restrained Amenity Chips (Max 3 visible) */}
+                    {/* Restrained Amenity Chips */}
                     <div className="venue-amenities-row">
                       {mahal.amenities.slice(0, 3).map(amId => (
                         <span key={amId} className="venue-amenity-chip">
@@ -700,104 +809,62 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
                         </span>
                       )}
                     </div>
-
-                    {/* Action Button */}
-                    <div className="venue-card-footer">
-                      <button className="btn-view-mahal">
-                        <span>{t('explore.viewDetails')}</span>
-                        <i className="fas fa-arrow-right" />
-                      </button>
-                    </div>
                   </div>
                 </div>
               ))}
             </div>
           )}
 
-          {/* LOAD MORE BUTTON */}
-          {!isLoading && filteredMahals.length > visibleCount && (
-            <div className="explore-load-more-wrap">
+          {/* ── 7. PAGINATION / LOAD MORE ── */}
+          {filteredMahals.length > visibleCount && (
+            <div className="explore-load-more-row">
               <button
-                className="btn-load-more-mahals"
+                className="btn-load-more"
                 onClick={() => setVisibleCount(prev => prev + 6)}
               >
                 <span>{t('explore.loadMore')}</span>
-                <i className="fas fa-chevron-down" />
+                <i className="fas fa-arrow-down" />
               </button>
-              <span className="load-more-status">
-                {t('explore.showing')} {Math.min(visibleCount, filteredMahals.length)} {t('explore.of')} {filteredMahals.length} {t('explore.mahals')}
-              </span>
             </div>
           )}
         </div>
       </section>
 
-      {/* ── 7. MOBILE BOTTOM SHEET FILTER DRAWER ── */}
+      {/* ── 8. MOBILE AMENITIES BOTTOM SHEET ── */}
       {showMobileBottomSheet && (
-        <div className="mobile-sheet-overlay" onClick={() => setShowMobileBottomSheet(false)}>
-          <div className="mobile-sheet-container" onClick={e => e.stopPropagation()}>
-            <div className="mobile-sheet-handle" />
-            <div className="mobile-sheet-header">
-              <h3>{lang === 'ta' ? 'வடிகட்டிகள்' : 'Filters & Amenities'}</h3>
-              <button className="btn-close-sheet" onClick={() => setShowMobileBottomSheet(false)}>
+        <div className="mobile-filter-drawer-overlay" onClick={() => setShowMobileBottomSheet(false)}>
+          <div className="mobile-filter-drawer" onClick={(e) => e.stopPropagation()}>
+            <div className="drawer-header">
+              <span className="drawer-title">{lang === 'ta' ? 'கூடுதல் வடிகட்டிகள்' : 'Amenities & Filters'}</span>
+              <button className="btn-close-drawer" onClick={() => setShowMobileBottomSheet(false)}>
                 <i className="fas fa-times" />
               </button>
             </div>
 
-            <div className="mobile-sheet-body">
-              <div className="sheet-filter-group">
-                <span className="sheet-group-label">{lang === 'ta' ? 'மஹால் வசதிகள்' : 'Venue Facilities'}</span>
-                <div className="sheet-amenity-list">
-                  {AMENITY_OPTIONS.map(opt => {
-                    const isChecked = selectedAmenities.includes(opt.id);
-                    return (
-                      <label key={opt.id} className={`sheet-amenity-row ${isChecked ? 'active' : ''}`}>
-                        <input
-                          type="checkbox"
-                          checked={isChecked}
-                          onChange={() => toggleAmenity(opt.id)}
-                        />
-                        <span className="sheet-checkbox">
-                          {isChecked && <i className="fas fa-check" />}
-                        </span>
-                        <span>{lang === 'ta' ? opt.labelTa : opt.labelEn}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="sheet-filter-group">
-                <span className="sheet-group-label">{lang === 'ta' ? 'குறைந்தபட்ச மதிப்பீடு' : 'Minimum Rating'}</span>
-                <div className="sheet-rating-row">
-                  {[
-                    { key: 'any', label: lang === 'ta' ? 'அனைத்து மதிப்பீடு' : 'All Ratings' },
-                    { key: '4.5', label: '4.5+ ★' },
-                    { key: '4.8', label: '4.8+ ★' },
-                  ].map(r => (
+            <div className="drawer-body">
+              <span className="drawer-section-title">{lang === 'ta' ? 'வசதிகள்' : 'Facilities'}</span>
+              <div className="drawer-amenities-list">
+                {AMENITY_OPTIONS.map(opt => {
+                  const isChecked = selectedAmenities.includes(opt.id);
+                  return (
                     <button
-                      key={r.key}
-                      className={`rating-pill-btn ${minRating === r.key ? 'active' : ''}`}
-                      onClick={() => setMinRating(r.key)}
+                      key={opt.id}
+                      className={`drawer-amenity-btn ${isChecked ? 'active' : ''}`}
+                      onClick={() => toggleAmenity(opt.id)}
                     >
-                      {r.label}
+                      <span>{lang === 'ta' ? opt.labelTa : opt.labelEn}</span>
+                      {isChecked && <i className="fas fa-check" />}
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
             </div>
 
-            <div className="mobile-sheet-footer">
-              <button className="btn-sheet-clear" onClick={handleClearFilters}>
+            <div className="drawer-footer">
+              <button className="btn-drawer-clear" onClick={handleClearFilters}>
                 {t('explore.clearFilters')}
               </button>
-              <button
-                className="btn-sheet-apply"
-                onClick={() => {
-                  setShowMobileBottomSheet(false);
-                  triggerLoading();
-                }}
-              >
+              <button className="btn-drawer-apply" onClick={() => setShowMobileBottomSheet(false)}>
                 {t('explore.applyFilters')}
               </button>
             </div>

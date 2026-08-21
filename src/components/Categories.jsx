@@ -86,70 +86,79 @@ export default function Categories() {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) return;
 
-    const ctx = gsap.context(() => {
-      // 1. Header staggered GSAP entrance reveal
-      if (headerRef.current) {
-        gsap.fromTo(
-          headerRef.current.children,
-          { opacity: 0, y: 30 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.9,
-            stagger: 0.12,
-            ease: 'power3.out',
-            scrollTrigger: {
-              trigger: headerRef.current,
-              start: 'top 90%',
-            },
-          }
-        );
+    let ctx = null;
+
+    const timer = setTimeout(() => {
+      if (!sectionRef.current) return;
+
+      ctx = gsap.context(() => {
+        if (headerRef.current) {
+          gsap.fromTo(
+            headerRef.current.children,
+            { opacity: 0, y: 25 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.8,
+              stagger: 0.1,
+              ease: 'power3.out',
+              scrollTrigger: {
+                trigger: headerRef.current,
+                start: 'top 92%',
+              },
+            }
+          );
+        }
+
+        if (lineRef.current) {
+          gsap.fromTo(
+            lineRef.current,
+            { scaleX: 0 },
+            {
+              scaleX: 1,
+              duration: 0.8,
+              ease: 'power3.out',
+              scrollTrigger: {
+                trigger: lineRef.current,
+                start: 'top 92%',
+              },
+            }
+          );
+        }
+
+        if (trackRef.current && sectionRef.current) {
+          const track = trackRef.current;
+          const containerWidth = track.parentElement?.clientWidth || window.innerWidth;
+          const totalDistance = Math.max(track.scrollWidth - containerWidth + 120, 350);
+
+          gsap.fromTo(
+            track,
+            { x: 0 },
+            {
+              x: -totalDistance,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: sectionRef.current,
+                start: 'top 95%',
+                end: 'bottom 10%',
+                scrub: 1,
+              },
+            }
+          );
+        }
+      }, sectionRef);
+    }, 50);
+
+    return () => {
+      clearTimeout(timer);
+      if (ctx) {
+        try {
+          ctx.revert();
+        } catch {
+          // Ignore revert errors on unmount
+        }
       }
-
-      // 2. Animated Gold Line Divider Expand
-      if (lineRef.current) {
-        gsap.fromTo(
-          lineRef.current,
-          { scaleX: 0 },
-          {
-            scaleX: 1,
-            duration: 0.85,
-            ease: 'power3.out',
-            scrollTrigger: {
-              trigger: lineRef.current,
-              start: 'top 90%',
-            },
-          }
-        );
-      }
-
-      // 3. Early Trigger Horizontal GSAP Motion
-      // Starts as soon as scrolling slightly above the section (top 95%)
-      // Scroll Down -> Moves completely Right to Left (0 -> -totalDistance)
-      // Scroll Up   -> Moves completely Left to Right (-totalDistance -> 0)
-      if (trackRef.current && sectionRef.current) {
-        const track = trackRef.current;
-        const containerWidth = track.parentElement?.clientWidth || window.innerWidth;
-        const totalDistance = Math.max(track.scrollWidth - containerWidth + 120, 350);
-
-        gsap.fromTo(
-          track,
-          { x: 0 },
-          {
-            x: -totalDistance,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: 'top 95%',
-              end: 'bottom 10%',
-              scrub: 1,
-            },
-          }
-        );
-      }
-    }, sectionRef);
-
-    return () => ctx.revert();
+    };
   }, []);
 
   const handleCardClick = () => {
@@ -158,14 +167,10 @@ export default function Categories() {
 
   return (
     <section id="categories" ref={sectionRef} className="categories-dark-section">
-      {/* South Indian Temple Arch Watermark Backdrop */}
       <div className="categories-arch-watermark" />
-
-      {/* Radial Gold Ambient Glow */}
       <div className="categories-gold-glow" />
 
       <div className="container">
-        {/* Editorial Header */}
         <div ref={headerRef} className="categories-intro-header">
           <span className="categories-eyebrow">
             <i className="fas fa-crown" /> {t('categories.label')}
@@ -183,7 +188,6 @@ export default function Categories() {
         </div>
       </div>
 
-      {/* Single-Line Compact Category Cards Horizontal Rail Track */}
       <div className="categories-track-viewport">
         <div className="categories-single-line-track" ref={trackRef}>
           {CATEGORIES.map((cat) => (
@@ -200,12 +204,10 @@ export default function Categories() {
                 <div className="category-dark-overlay" />
               </div>
 
-              {/* Tag Badge Top Left */}
               <span className="category-tag-badge">
                 {lang === 'ta' ? cat.tagTa : cat.tagEn}
               </span>
 
-              {/* Glass Arrow Button Top Right */}
               <div className="category-action-arrow">
                 <i className="fas fa-arrow-right" />
               </div>

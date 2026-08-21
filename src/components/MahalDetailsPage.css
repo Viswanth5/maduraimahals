@@ -843,20 +843,248 @@
 }
 
 /* --------------------------------------------------------------------------
-   RIGHT STICKY BOOKING PANEL (DESKTOP)
+   RIGHT STICKY BOOKING & INFO SIDEBAR (DESKTOP)
    -------------------------------------------------------------------------- */
 .sidebar-booking-column {
-  position: relative;
+  position: sticky;
+  top: 105px;
+  align-self: start;
+}
+
+.desktop-sticky-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
 }
 
 .desktop-sticky-card {
-  position: sticky;
-  top: 110px;
   background: #ffffff;
   border: 1px solid #e2ddd2;
   border-radius: 16px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
   overflow: hidden;
+}
+
+/* ── SIDEBAR WIDGET CARDS ── */
+.sidebar-widget-card {
+  background: #ffffff;
+  border: 1px solid #e8e4da;
+  border-radius: 16px;
+  padding: 1.25rem 1.35rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.02);
+}
+
+.widget-title {
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #1b1e21;
+  margin-bottom: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #f0ece1;
+}
+
+.widget-title i {
+  color: #c5a059;
+}
+
+/* Specs Widget */
+.widget-specs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.spec-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.85rem;
+}
+
+.spec-row .spec-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: #f8f6f1;
+  color: #0f4c3a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  flex-shrink: 0;
+}
+
+.spec-row .spec-name {
+  color: #555;
+  flex-grow: 1;
+}
+
+.spec-row .spec-value {
+  color: #1b1e21;
+  font-weight: 700;
+  font-size: 0.84rem;
+}
+
+/* Manager Widget */
+.manager-widget {
+  background: linear-gradient(135deg, #ffffff 0%, #fcfbf7 100%);
+  border: 1px solid #e4dfd3;
+}
+
+.manager-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.manager-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #0f4c3a;
+  color: #d4af37;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(15, 76, 58, 0.2);
+}
+
+.manager-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #1b1e21;
+  line-height: 1.2;
+}
+
+.manager-status {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.74rem;
+  color: #0f4c3a;
+  font-weight: 600;
+}
+
+.online-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #22c55e;
+  box-shadow: 0 0 8px #22c55e;
+}
+
+.manager-desc {
+  font-size: 0.82rem;
+  color: #555;
+  line-height: 1.45;
+  margin-bottom: 1rem;
+}
+
+.manager-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.btn-widget-whatsapp {
+  background: #25d366;
+  color: #ffffff;
+  border: none;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  transition: all 180ms ease;
+}
+
+.btn-widget-whatsapp:hover {
+  background: #1da851;
+  box-shadow: 0 4px 12px rgba(37, 211, 102, 0.25);
+}
+
+.btn-widget-call {
+  background: #0f4c3a;
+  color: #ffffff;
+  border: none;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  transition: all 180ms ease;
+}
+
+.btn-widget-call:hover {
+  background: #1b1e21;
+}
+
+/* Trust Shield Widget */
+.trust-shield-widget {
+  background: #f8f6f1;
+  border: 1px solid #e4dfd3;
+}
+
+.shield-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.shield-header i {
+  font-size: 1.5rem;
+  color: #c5a059;
+}
+
+.shield-header h5 {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #1b1e21;
+  line-height: 1.2;
+}
+
+.shield-header span {
+  font-size: 0.74rem;
+  color: #666;
+}
+
+.shield-checklist {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.shield-checklist li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  color: #333;
+  font-weight: 500;
+}
+
+.shield-checklist li i {
+  color: #0f4c3a;
+  font-size: 0.82rem;
 }
 
 .card-top-price-header {

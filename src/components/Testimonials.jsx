@@ -1,11 +1,7 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Swiper, SwiperSlide } from 'swiper/react';
-import { Autoplay, Pagination } from 'swiper/modules';
 import { useLanguage } from '../context/LanguageContext';
-import 'swiper/css';
-import 'swiper/css/pagination';
 import './Testimonials.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -51,112 +47,109 @@ const TESTIMONIALS = [
     avatar: 'M',
     color: '#B8941F',
   },
+  {
+    text: "Direct tariff locking saved us over ₹40,000 in agent fees! Working directly with the mahal management gave us total peace of mind.",
+    author: 'Anand & Swetha',
+    role: 'Engagement · Apr 2026',
+    rating: 5,
+    avatar: 'A',
+    color: '#0B3B2D',
+  },
 ];
+
+// Duplicated list for 100% seamless infinite marquee loop
+const INFINITE_TESTIMONIALS = [...TESTIMONIALS, ...TESTIMONIALS];
 
 export default function Testimonials() {
   const { t } = useLanguage();
+  const sectionRef = useRef(null);
   const headerRef = useRef(null);
-  const swiperRef = useRef(null);
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) return;
 
-    const ctx = gsap.context(() => {
-      // Header staggered reveal
-      if (headerRef.current) {
-        gsap.fromTo(
-          headerRef.current.children,
-          { opacity: 0, y: 35 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.9,
-            stagger: 0.12,
-            ease: 'power3.out',
-            scrollTrigger: {
-              trigger: headerRef.current,
-              start: 'top 85%',
-            },
-          }
-        );
-      }
+    let ctx = null;
 
-      // Swiper container smooth entrance
-      if (swiperRef.current) {
-        gsap.fromTo(
-          swiperRef.current,
-          { opacity: 0, y: 45, scale: 0.97 },
-          {
-            opacity: 1,
-            y: 0,
-            scale: 1,
-            duration: 1,
-            ease: 'power3.out',
-            scrollTrigger: {
-              trigger: swiperRef.current,
-              start: 'top 88%',
-            },
-          }
-        );
-      }
-    });
+    const timer = setTimeout(() => {
+      if (!sectionRef.current) return;
 
-    return () => ctx.revert();
+      ctx = gsap.context(() => {
+        if (headerRef.current) {
+          gsap.fromTo(
+            headerRef.current.children,
+            { opacity: 0, y: 25 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.8,
+              stagger: 0.1,
+              ease: 'power3.out',
+              scrollTrigger: {
+                trigger: headerRef.current,
+                start: 'top 88%',
+              },
+            }
+          );
+        }
+      }, sectionRef);
+    }, 50);
+
+    return () => {
+      clearTimeout(timer);
+      if (ctx) {
+        try {
+          ctx.revert();
+        } catch {
+          // Safe unmount
+        }
+      }
+    };
   }, []);
 
-
   return (
-    <section id="testimonials" className="section-pad testi-section">
+    <section id="testimonials" ref={sectionRef} className="testi-gsap-section">
       <div className="container">
-        <div ref={headerRef} style={{ textAlign: 'center' }}>
-          <p className="section-label center">{t('testimonials.label')}</p>
-          <h2 className="section-title">
+        <div ref={headerRef} className="testi-intro-header">
+          <span className="testi-label-pill">
+            <i className="fas fa-quote-left" /> {t('testimonials.label')}
+          </span>
+          <h2 className="testi-headline">
             {t('testimonials.title')}
           </h2>
-          <p className="section-sub" style={{ margin: '0 auto' }}>
+          <p className="testi-subline">
             {t('testimonials.sub')}
           </p>
         </div>
+      </div>
 
-        <div className="testi-carousel-wrap" ref={swiperRef}>
-          <Swiper
-            modules={[Autoplay, Pagination]}
-            slidesPerView={1}
-            spaceBetween={24}
-            loop
-            autoplay={{ delay: 5000, disableOnInteraction: false }}
-            pagination={{ clickable: true }}
-            speed={700}
-            breakpoints={{
-              640: { slidesPerView: 1 },
-              768: { slidesPerView: 2 },
-              1100: { slidesPerView: 3 },
-            }}
-            className="testi-swiper"
-          >
-            {TESTIMONIALS.map((t) => (
-              <SwiperSlide key={t.author}>
-                <div className="testi-card">
-                  <div className="testi-stars">
-                    {Array.from({ length: t.rating }).map((_, i) => (
-                      <i key={i} className="fas fa-star" />
-                    ))}
-                  </div>
-                  <p className="testi-text">&ldquo;{t.text}&rdquo;</p>
-                  <div className="testi-author">
-                    <div className="testi-avatar" style={{ background: t.color }}>
-                      {t.avatar}
-                    </div>
-                    <div>
-                      <div className="testi-name">{t.author}</div>
-                      <div className="testi-role">{t.role}</div>
-                    </div>
-                  </div>
+      {/* Continuous Infinite Moving Marquee Track */}
+      <div className="testi-track-viewport">
+        <div className="testi-infinite-track">
+          {INFINITE_TESTIMONIALS.map((item, idx) => (
+            <article key={idx} className="testi-luxury-card">
+              <div className="testi-card-top">
+                <div className="testi-stars">
+                  {Array.from({ length: item.rating }).map((_, i) => (
+                    <i key={i} className="fas fa-star" />
+                  ))}
                 </div>
-              </SwiperSlide>
-            ))}
-          </Swiper>
+                <i className="fas fa-quote-right card-quote-watermark" />
+              </div>
+
+              <p className="testi-quote-text">&ldquo;{item.text}&rdquo;</p>
+
+              <div className="testi-author-row">
+                <div className="testi-avatar-circle" style={{ background: item.color }}>
+                  {item.avatar}
+                </div>
+                <div className="testi-author-meta">
+                  <h4 className="testi-author-name">{item.author}</h4>
+                  <span className="testi-author-role">{item.role}</span>
+                </div>
+              </div>
+            </article>
+          ))}
         </div>
       </div>
     </section>
