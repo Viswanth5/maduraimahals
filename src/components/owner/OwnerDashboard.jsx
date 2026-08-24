@@ -54,7 +54,7 @@ export default function OwnerDashboard() {
     if (currentVenue && currentVenue.onboardingComplete === false && !localStorage.getItem(`dismiss_onboarding_${currentVenue.id}`)) {
       setOnboardingStep(currentVenue.onboardingStep || 1);
     }
-  }, [currentVenue]);
+  }, [currentVenue?.id]);
 
   const handleOpenOnboarding = (step = 1) => {
     setOnboardingStep(step);

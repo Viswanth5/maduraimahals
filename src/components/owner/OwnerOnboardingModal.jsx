@@ -79,8 +79,10 @@ export default function OwnerOnboardingModal({ isOpen, onClose, initialStep = 1 
   });
 
   useEffect(() => {
-    if (initialStep) setCurrentStep(initialStep);
-  }, [initialStep]);
+    if (isOpen) {
+      setCurrentStep(initialStep || 1);
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -96,7 +98,7 @@ export default function OwnerOnboardingModal({ isOpen, onClose, initialStep = 1 
     });
   };
 
-  const saveCurrentProgress = (completed = false) => {
+  const saveCurrentProgress = (completed = false, targetStep = currentStep) => {
     updateCurrentVenue({
       name: formData.name,
       area: formData.area,
@@ -146,24 +148,27 @@ export default function OwnerOnboardingModal({ isOpen, onClose, initialStep = 1 
         fssaiNumber: formData.fssaiNo
       },
       onboardingComplete: completed,
-      onboardingStep: completed ? 12 : currentStep,
+      onboardingStep: completed ? 12 : targetStep,
       venueStatus: 'active'
     });
   };
 
   const handleNext = () => {
-    saveCurrentProgress(false);
     if (currentStep < 12) {
-      setCurrentStep(prev => prev + 1);
+      const nextStep = currentStep + 1;
+      setCurrentStep(nextStep);
+      saveCurrentProgress(false, nextStep);
     } else {
-      saveCurrentProgress(true);
+      saveCurrentProgress(true, 12);
       onClose();
     }
   };
 
   const handlePrev = () => {
     if (currentStep > 1) {
-      setCurrentStep(prev => prev - 1);
+      const prevStep = currentStep - 1;
+      setCurrentStep(prevStep);
+      saveCurrentProgress(false, prevStep);
     }
   };
 

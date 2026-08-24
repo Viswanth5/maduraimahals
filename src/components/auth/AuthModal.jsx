@@ -52,39 +52,17 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialData = {}
   };
 
   return (
-    <div className="modal-backdrop-overlay" style={{
-      position: 'fixed',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      background: 'rgba(0, 0, 0, 0.65)',
-      backdropFilter: 'blur(6px)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      zIndex: 9999,
-      padding: '20px'
-    }}>
-      <div className="auth-card" style={{ maxWidth: 480, margin: 0, position: 'relative' }}>
+    <div className="modal-backdrop-overlay">
+      <div className="auth-card">
         <button
           onClick={onClose}
-          style={{
-            position: 'absolute',
-            top: 18,
-            right: 18,
-            background: 'none',
-            border: 'none',
-            fontSize: '1.2rem',
-            color: '#718096',
-            cursor: 'pointer'
-          }}
+          className="auth-card-close-btn"
           aria-label="Close"
         >
           <i className="fas fa-times" />
         </button>
 
-        <div className="auth-card-header" style={{ marginBottom: 20 }}>
+        <div className="auth-card-header">
           <div className="auth-brand-logo">Madurai<span>Mahals</span></div>
           <h2 className="auth-header-title">
             {mode === 'signin' ? 'Sign In to Submit Booking' : 'Create Account to Book'}
@@ -103,35 +81,17 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialData = {}
           </div>
         )}
 
-        <div style={{ display: 'flex', borderBottom: '1px solid #EAE4D9', marginBottom: 20 }}>
+        <div className="auth-modal-tabs">
           <button
             type="button"
-            style={{
-              flex: 1,
-              padding: '10px',
-              background: 'none',
-              border: 'none',
-              borderBottom: mode === 'signin' ? '2px solid #D4AF37' : 'none',
-              fontWeight: 700,
-              color: mode === 'signin' ? '#B38E26' : '#718096',
-              cursor: 'pointer'
-            }}
+            className={`auth-modal-tab-btn ${mode === 'signin' ? 'active' : ''}`}
             onClick={() => { setMode('signin'); setErrorMessage(''); }}
           >
             {t('auth.signInBtn')}
           </button>
           <button
             type="button"
-            style={{
-              flex: 1,
-              padding: '10px',
-              background: 'none',
-              border: 'none',
-              borderBottom: mode === 'signup' ? '2px solid #D4AF37' : 'none',
-              fontWeight: 700,
-              color: mode === 'signup' ? '#B38E26' : '#718096',
-              cursor: 'pointer'
-            }}
+            className={`auth-modal-tab-btn ${mode === 'signup' ? 'active' : ''}`}
             onClick={() => { setMode('signup'); setErrorMessage(''); }}
           >
             {t('auth.createAccountBtn')}
