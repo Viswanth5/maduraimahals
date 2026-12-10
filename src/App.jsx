@@ -11,7 +11,6 @@ import Categories from './components/Categories';
 import WhyChooseUs from './components/WhyChooseUs';
 import Venues from './components/Venues';
 import Testimonials from './components/Testimonials';
-import CTABanner from './components/CTABanner';
 import Footer from './components/Footer';
 import BackToTop from './components/BackToTop';
 import ExplorePage from './components/ExplorePage';
@@ -24,6 +23,8 @@ import ResetPasswordPage from './components/auth/ResetPasswordPage';
 import CustomerDashboard from './components/customer/CustomerDashboard';
 import OwnerDashboard from './components/owner/OwnerDashboard';
 import ErrorBoundary from './components/ErrorBoundary';
+import BrandLoader from './components/BrandLoader';
+import OnboardingCarousel from './components/OnboardingCarousel';
 
 export default function App() {
   const [currentPath, setCurrentPath] = useState(window.location.pathname);
@@ -31,6 +32,32 @@ export default function App() {
     const params = new URLSearchParams(window.location.search);
     return params.get('portal') || '';
   });
+
+  const [isInitialLoaderActive, setIsInitialLoaderActive] = useState(true);
+  const [showOnboarding, setShowOnboarding] = useState(false);
+
+  useEffect(() => {
+    try {
+      const isCompleted = localStorage.getItem('mm_onboarding_completed') === 'true';
+      if (!isCompleted) {
+        setShowOnboarding(true);
+      }
+    } catch {
+      setShowOnboarding(true);
+    }
+  }, []);
+
+  const handleLoaderFinished = () => {
+    setIsInitialLoaderActive(false);
+  };
+
+  const handleExploreFromOnboarding = () => {
+    if (window.location.pathname !== '/explore') {
+      window.history.pushState({}, '', '/explore');
+      window.dispatchEvent(new Event('popstate'));
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   useEffect(() => {
     const handlePopState = () => {
@@ -72,6 +99,16 @@ export default function App() {
     <LanguageProvider>
       <AuthProvider>
         <VenueProvider>
+          <BrandLoader loading={isInitialLoaderActive} onFinished={handleLoaderFinished} />
+
+          {!isOwnerRoute && !isAuthPage && !isCustomerDashboardRoute && (
+            <OnboardingCarousel
+              isOpen={!isInitialLoaderActive && showOnboarding}
+              onClose={() => setShowOnboarding(false)}
+              onExplore={handleExploreFromOnboarding}
+            />
+          )}
+
           {isOwnerRoute ? (
             <ErrorBoundary key="owner-dashboard">
               <RoleRoute allowedRoles={['mahal_owner', 'admin']}>

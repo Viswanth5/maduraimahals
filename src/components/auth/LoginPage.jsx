@@ -18,7 +18,16 @@ export default function LoginPage() {
   const [errorMessage, setErrorMessage] = useState('');
 
   const searchParams = new URLSearchParams(window.location.search);
-  const redirectUrl = searchParams.get('redirect');
+  const rawRedirect = searchParams.get('redirect');
+  const redirectUrl = (() => {
+    if (!rawRedirect) return null;
+    try {
+      const decoded = decodeURIComponent(rawRedirect);
+      return decoded.startsWith('/') && !decoded.startsWith('//') && !decoded.startsWith('/\\') ? decoded : null;
+    } catch {
+      return null;
+    }
+  })();
 
   const handleNavigate = (path, e) => {
     if (e) e.preventDefault();
@@ -50,7 +59,7 @@ export default function LoginPage() {
       }
 
       if (redirectUrl) {
-        handleNavigate(decodeURIComponent(redirectUrl));
+        handleNavigate(redirectUrl);
       } else if (trueRole === 'mahal_owner') {
         handleNavigate('/owner/dashboard');
       } else if (trueRole === 'admin') {

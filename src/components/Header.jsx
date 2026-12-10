@@ -45,7 +45,7 @@ export default function Header() {
     document.body.style.overflow = '';
 
     if (href.startsWith('/')) {
-      if (window.location.pathname !== href) {
+      if (window.location.pathname + window.location.search !== href) {
         window.history.pushState({}, '', href);
         window.dispatchEvent(new Event('popstate'));
       }
@@ -235,7 +235,7 @@ export default function Header() {
                         borderRadius: '4px',
                         marginTop: '4px'
                       }}>
-                        {role === 'mahal_owner' ? 'Mahal Owner' : 'Customer'}
+                        {role === 'mahal_owner' ? 'Mahal Owner' : role === 'admin' ? 'Admin' : 'Customer'}
                       </div>
                     </div>
 
@@ -267,7 +267,7 @@ export default function Header() {
                         </button>
                         <button
                           className="header-user-menu-item"
-                          onClick={(e) => handleNavClick('/customer', e)}
+                          onClick={(e) => handleNavClick('/customer?tab=profile', e)}
                         >
                           <i className="fas fa-user-cog" />
                           <span>{t('auth.myProfile')}</span>

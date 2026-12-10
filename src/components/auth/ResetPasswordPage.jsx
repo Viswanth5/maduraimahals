@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../auth/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { getFriendlyAuthErrorMessage } from '../../auth/authService';
@@ -15,6 +15,13 @@ export default function ResetPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const redirectTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
+    };
+  }, []);
 
   const handleNavigate = (path, e) => {
     if (e) e.preventDefault();
@@ -41,7 +48,7 @@ export default function ResetPasswordPage() {
     try {
       await updatePassword(newPassword);
       setSuccessMessage(t('auth.passwordUpdated'));
-      setTimeout(() => {
+      redirectTimerRef.current = setTimeout(() => {
         handleNavigate('/login');
       }, 2200);
     } catch (err) {

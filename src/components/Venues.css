@@ -9,7 +9,7 @@
   color: #F8FAFC;
   position: relative;
   overflow: hidden;
-  padding: 95px 0 110px;
+  padding: 64px 0 72px;
   border-top: 1px solid rgba(212, 175, 55, 0.18);
   border-bottom: 1px solid rgba(212, 175, 55, 0.18);
   font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
@@ -52,7 +52,7 @@
 .localities-header {
   text-align: center;
   max-width: 780px;
-  margin: 0 auto 50px;
+  margin: 0 auto 36px;
   position: relative;
   z-index: 2;
 }
@@ -129,7 +129,7 @@
 
 .locality-luxury-card {
   position: relative;
-  height: 390px;
+  height: 340px;
   border-radius: 24px;
   overflow: hidden;
   background: #111827;
@@ -137,7 +137,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 24px;
+  padding: 20px;
   cursor: pointer;
   box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.5),
               0 0 1px rgba(255, 255, 255, 0.1);
@@ -337,13 +337,13 @@
 
 @media (max-width: 991px) {
   .localities-dark-section {
-    padding: 75px 0 85px;
+    padding: 52px 0 60px;
   }
 }
 
 @media (max-width: 640px) {
   .localities-dark-section {
-    padding: 60px 0 70px;
+    padding: 44px 0 50px;
   }
 
   .localities-headline {
@@ -356,8 +356,8 @@
   }
 
   .locality-luxury-card {
-    height: 340px;
-    padding: 20px;
+    height: 310px;
+    padding: 18px;
   }
 
   .locality-card-name {

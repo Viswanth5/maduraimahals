@@ -11,7 +11,16 @@ export default function SignupPage() {
 
   const searchParams = new URLSearchParams(window.location.search);
   const initialRole = searchParams.get('role') || 'customer';
-  const redirectUrl = searchParams.get('redirect');
+  const rawRedirect = searchParams.get('redirect');
+  const redirectUrl = (() => {
+    if (!rawRedirect) return null;
+    try {
+      const decoded = decodeURIComponent(rawRedirect);
+      return decoded.startsWith('/') && !decoded.startsWith('//') && !decoded.startsWith('/\\') ? decoded : null;
+    } catch {
+      return null;
+    }
+  })();
 
   // Role: 'customer' | 'mahal_owner'
   const [selectedRole, setSelectedRole] = useState(initialRole === 'mahal_owner' ? 'mahal_owner' : 'customer');
@@ -88,7 +97,7 @@ export default function SignupPage() {
 
       if (data?.session) {
         if (redirectUrl) {
-          handleNavigate(decodeURIComponent(redirectUrl));
+          handleNavigate(redirectUrl);
         } else {
           handleNavigate('/customer');
         }
@@ -330,6 +339,14 @@ export default function SignupPage() {
                       value={customerPassword}
                       onChange={(e) => setCustomerPassword(e.target.value)}
                     />
+                    <button
+                      type="button"
+                      className="password-toggle-btn"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`} />
+                    </button>
                   </div>
                 </div>
 
@@ -470,6 +487,14 @@ export default function SignupPage() {
                           value={ownerPassword}
                           onChange={(e) => setOwnerPassword(e.target.value)}
                         />
+                        <button
+                          type="button"
+                          className="password-toggle-btn"
+                          onClick={() => setShowPassword(!showPassword)}
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        >
+                          <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`} />
+                        </button>
                       </div>
                     </div>
 

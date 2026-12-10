@@ -37,6 +37,15 @@ export default function OwnerDashboard() {
     return params.get('tab') || 'overview';
   });
 
+  useEffect(() => {
+    const handlePop = () => {
+      const tab = new URLSearchParams(window.location.search).get('tab');
+      if (tab) setActiveTab(tab);
+    };
+    window.addEventListener('popstate', handlePop);
+    return () => window.removeEventListener('popstate', handlePop);
+  }, []);
+
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   // Modals state

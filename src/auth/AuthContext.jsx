@@ -124,9 +124,9 @@ export function AuthProvider({ children }) {
   const signUpCustomer = useCallback(async (params) => {
     setAuthError(null);
     const data = await apiSignUpCustomer(params);
-    if (data?.user) {
+    if (data?.user && data?.session) {
       setUser(data.user);
-      setSession(data.session || null);
+      setSession(data.session);
       await loadUserData(data.user);
     }
     return data;
@@ -136,9 +136,9 @@ export function AuthProvider({ children }) {
   const signUpOwner = useCallback(async (params) => {
     setAuthError(null);
     const data = await apiSignUpOwner(params);
-    if (data?.user) {
+    if (data?.user && data?.session) {
       setUser(data.user);
-      setSession(data.session || null);
+      setSession(data.session);
       await loadUserData(data.user);
     }
     return data;
@@ -171,7 +171,7 @@ export function AuthProvider({ children }) {
   }, [user, loadUserData]);
 
   const role = profile?.role || user?.user_metadata?.role || (user ? 'customer' : 'guest');
-  const isAuthenticated = !!user;
+  const isAuthenticated = !!user && !!session;
   const isOwner = role === 'mahal_owner';
   const isCustomer = role === 'customer';
   const isAdmin = role === 'admin';

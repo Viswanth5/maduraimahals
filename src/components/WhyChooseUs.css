@@ -6,7 +6,7 @@
 .simple-why-us-section {
   background-color: #FFFDF9;
   color: #0F172A;
-  padding: 85px 24px;
+  padding: 60px 24px;
   position: relative;
   border-top: 1px solid rgba(212, 175, 55, 0.2);
   border-bottom: 1px solid rgba(212, 175, 55, 0.2);
@@ -18,7 +18,7 @@
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 48px;
+  gap: 36px;
 }
 
 /* ── HEADER ── */
@@ -66,7 +66,7 @@
   background: #FFFFFF;
   border: 1px solid rgba(212, 175, 55, 0.28);
   border-radius: 20px;
-  padding: 32px 26px;
+  padding: 24px 22px;
   display: flex;
   flex-direction: column;
   box-shadow: 0 8px 24px rgba(11, 59, 45, 0.04);
@@ -197,19 +197,19 @@
 
 @media (max-width: 640px) {
   .simple-why-us-section {
-    padding: 55px 16px;
+    padding: 40px 16px;
   }
   .simple-why-cards-grid {
     grid-template-columns: 1fr;
     gap: 16px;
   }
   .simple-why-card {
-    padding: 24px 20px;
+    padding: 20px 18px;
   }
   .simple-why-stats-bar {
     grid-template-columns: 1fr;
     gap: 16px;
-    padding: 20px 16px;
+    padding: 18px 16px;
   }
   .simple-stat-item {
     border-right: none !important;

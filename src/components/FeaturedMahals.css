@@ -4,13 +4,13 @@
 
 .spotlight-section {
   background: var(--cream);
-  padding: 100px 0 120px;
+  padding: 72px 0 80px;
   position: relative;
 }
 
 /* ── Section Header & Counter ── */
 .spotlight-header {
-  margin-bottom: var(--space-8);
+  margin-bottom: 32px;
 }
 
 .header-top-row {
@@ -155,7 +155,7 @@
 /* Image Container */
 .card-img-container {
   position: relative;
-  height: 240px;
+  height: 210px;
   overflow: hidden;
 }
 
@@ -266,7 +266,7 @@
 
 /* Card Body */
 .card-body {
-  padding: 24px;
+  padding: 20px 22px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;

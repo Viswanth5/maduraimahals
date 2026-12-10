@@ -57,8 +57,8 @@ export async function signUpCustomer({ email, password, fullName, phone, languag
 
   if (error) throw error;
 
-  // Fallback explicit upsert in case trigger is disabled or delayed
-  if (data?.user) {
+  // Fallback explicit upsert only when an authenticated session is active
+  if (data?.user && data?.session) {
     try {
       await supabase.from('profiles').upsert({
         id: data.user.id,
@@ -100,8 +100,8 @@ export async function signUpOwner({ email, password, ownerName, businessName, ph
 
   if (error) throw error;
 
-  // Fallback explicit upsert
-  if (data?.user) {
+  // Fallback explicit upsert only when an authenticated session is active
+  if (data?.user && data?.session) {
     try {
       await supabase.from('profiles').upsert({
         id: data.user.id,
@@ -123,7 +123,7 @@ export async function signUpOwner({ email, password, ownerName, businessName, ph
         area: area || 'Madurai Central',
         verification_status: 'pending',
         updated_at: new Date().toISOString(),
-      }).select().single();
+      }, { onConflict: 'user_id' }).select().single();
 
       if (ownerRecord) {
         const slug = (businessName || 'mahal')
@@ -144,7 +144,7 @@ export async function signUpOwner({ email, password, ownerName, businessName, ph
           verification_status: 'pending',
           status: 'active',
           updated_at: new Date().toISOString(),
-        });
+        }, { onConflict: 'slug' });
       }
     } catch (e) {
       console.warn('[signUpOwner] Fallback owner upsert notice:', e.message);

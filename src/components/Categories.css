@@ -6,7 +6,7 @@
 .categories-dark-section {
   background-color: #090b0a;
   color: var(--cream);
-  padding: 100px 0 115px;
+  padding: 64px 0 72px;
   position: relative;
   overflow: hidden;
   border-top: 1px solid rgba(212, 175, 55, 0.18);
@@ -40,7 +40,7 @@
 .categories-intro-header {
   text-align: center;
   max-width: 800px;
-  margin: 0 auto 48px;
+  margin: 0 auto 32px;
   position: relative;
   z-index: 2;
 }
@@ -286,7 +286,7 @@
 /* ── RESPONSIVE OVERRIDES ── */
 @media (max-width: 768px) {
   .categories-dark-section {
-    padding: 70px 0 85px;
+    padding: 48px 0 54px;
   }
   .category-luxury-card {
     flex: 0 0 210px;

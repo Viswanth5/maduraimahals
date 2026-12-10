@@ -1,10 +1,8 @@
 import React, { useEffect } from 'react';
 import { useAuth } from './AuthContext';
-import { useLanguage } from '../context/LanguageContext';
 
 export default function RoleRoute({ allowedRoles = [], children, fallback = null }) {
-  const { user, profile, role, isAuthenticated, loading, signOut } = useAuth();
-  const { t } = useLanguage();
+  const { profile, role, isAuthenticated, loading, signOut } = useAuth();
 
   useEffect(() => {
     if (!loading && !isAuthenticated && !fallback) {
@@ -118,6 +116,28 @@ export default function RoleRoute({ allowedRoles = [], children, fallback = null
               >
                 <i className="fas fa-user-circle" style={{ marginRight: '8px' }} />
                 Go to Customer Dashboard
+              </button>
+            )}
+
+            {currentRole === 'mahal_owner' && (
+              <button
+                onClick={() => {
+                  window.history.pushState({}, '', '/owner/dashboard');
+                  window.dispatchEvent(new Event('popstate'));
+                }}
+                style={{
+                  background: 'linear-gradient(135deg, #D4AF37 0%, #AA8010 100%)',
+                  color: '#FFFFFF',
+                  border: 'none',
+                  padding: '12px 20px',
+                  borderRadius: '10px',
+                  fontWeight: 600,
+                  fontSize: '0.92rem',
+                  cursor: 'pointer'
+                }}
+              >
+                <i className="fas fa-chart-line" style={{ marginRight: '8px' }} />
+                Go to Owner Dashboard
               </button>
             )}
 

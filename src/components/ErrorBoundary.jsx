@@ -41,8 +41,7 @@ export default class ErrorBoundary extends React.Component {
             fontSize: '0.85rem'
           }}>
             {this.state.error ? this.state.error.toString() : 'Unknown Error'}
-            {'\n'}
-            {this.state.error?.stack}
+            {import.meta.env.DEV && this.state.error?.stack ? `\n${this.state.error.stack}` : ''}
           </pre>
           <button
             onClick={() => {

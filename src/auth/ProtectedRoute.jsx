@@ -1,8 +1,16 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useAuth } from './AuthContext';
 
 export default function ProtectedRoute({ children, fallback = null }) {
   const { isAuthenticated, loading } = useAuth();
+
+  useEffect(() => {
+    if (!loading && !isAuthenticated && !fallback) {
+      const currentPath = window.location.pathname + window.location.search;
+      window.history.pushState({}, '', `/login?redirect=${encodeURIComponent(currentPath)}`);
+      window.dispatchEvent(new Event('popstate'));
+    }
+  }, [loading, isAuthenticated, fallback]);
 
   if (loading) {
     return (
@@ -31,9 +39,6 @@ export default function ProtectedRoute({ children, fallback = null }) {
 
   if (!isAuthenticated) {
     if (fallback) return fallback;
-    const currentPath = window.location.pathname + window.location.search;
-    window.history.pushState({}, '', `/login?redirect=${encodeURIComponent(currentPath)}`);
-    window.dispatchEvent(new Event('popstate'));
     return null;
   }
 

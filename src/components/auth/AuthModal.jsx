@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../auth/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { getFriendlyAuthErrorMessage } from '../../auth/authService';
@@ -16,6 +16,26 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialData = {}
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [verificationSent, setVerificationSent] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      if (initialData.email) setEmail(initialData.email);
+      if (initialData.fullName) setFullName(initialData.fullName);
+      if (initialData.phone) setPhone(initialData.phone);
+      setErrorMessage('');
+      setVerificationSent(false);
+    }
+  }, [isOpen, initialData.email, initialData.fullName, initialData.phone]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -41,7 +61,11 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialData = {}
           phone: phone.trim(),
           language: lang,
         });
-        if (onSuccess) onSuccess(res?.user);
+        if (res?.session) {
+          if (onSuccess) onSuccess(res.user);
+        } else {
+          setVerificationSent(true);
+        }
       }
     } catch (err) {
       console.error('[AuthModal] Authentication error:', err);
@@ -52,8 +76,8 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialData = {}
   };
 
   return (
-    <div className="modal-backdrop-overlay">
-      <div className="auth-card">
+    <div className="modal-backdrop-overlay" onClick={onClose}>
+      <div className="auth-card" onClick={(e) => e.stopPropagation()}>
         <button
           onClick={onClose}
           className="auth-card-close-btn"
@@ -81,6 +105,27 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialData = {}
           </div>
         )}
 
+        {verificationSent ? (
+          <div style={{ textAlign: 'center', padding: '12px 0' }}>
+            <div style={{ fontSize: '2rem', color: '#38A169', marginBottom: 10 }}>
+              <i className="fas fa-envelope-open-text" />
+            </div>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#1A202C', marginBottom: 8 }}>
+              {t('auth.resetSuccessTitle')}
+            </h3>
+            <p style={{ fontSize: '0.9rem', color: '#4A5568', lineHeight: 1.5, marginBottom: 18 }}>
+              {t('auth.emailVerificationNotice')}
+            </p>
+            <button
+              type="button"
+              className="btn-auth-submit"
+              onClick={() => { setVerificationSent(false); setMode('signin'); }}
+            >
+              <span>{t('auth.signInBtn')}</span>
+            </button>
+          </div>
+        ) : (
+        <>
         <div className="auth-modal-tabs">
           <button
             type="button"
@@ -184,6 +229,8 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialData = {}
             )}
           </button>
         </form>
+        </>
+        )}
       </div>
     </div>
   );

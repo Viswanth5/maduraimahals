@@ -161,7 +161,11 @@ DECLARE
     new_owner_id UUID;
     mahal_slug_val TEXT;
 BEGIN
-    user_role := COALESCE(new.raw_user_meta_data->>'role', 'customer');
+    user_role := CASE
+        WHEN new.raw_user_meta_data->>'role' IN ('customer', 'mahal_owner')
+        THEN new.raw_user_meta_data->>'role'
+        ELSE 'customer'
+    END;
     user_fullname := COALESCE(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'owner_name', split_part(new.email, '@', 1));
     user_phone := COALESCE(new.raw_user_meta_data->>'phone', '');
     user_lang := COALESCE(new.raw_user_meta_data->>'language', 'en');
@@ -224,10 +228,11 @@ ALTER TABLE public.calendar_blocks ENABLE ROW LEVEL SECURITY;
 
 -- 2. PROFILES POLICIES
 DROP POLICY IF EXISTS "Public profiles are viewable by authenticated users" ON public.profiles;
-CREATE POLICY "Public profiles are viewable by authenticated users"
+DROP POLICY IF EXISTS "Users can view own profile" ON public.profiles;
+CREATE POLICY "Users can view own profile"
     ON public.profiles FOR SELECT
     TO authenticated
-    USING (true);
+    USING (auth.uid() = id);
 
 DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
 CREATE POLICY "Users can update own profile"
@@ -238,9 +243,11 @@ CREATE POLICY "Users can update own profile"
 
 -- 3. MAHAL OWNERS POLICIES
 DROP POLICY IF EXISTS "Anyone can view verified owners" ON public.mahal_owners;
-CREATE POLICY "Anyone can view verified owners"
+DROP POLICY IF EXISTS "Owners can view own record" ON public.mahal_owners;
+CREATE POLICY "Owners can view own record"
     ON public.mahal_owners FOR SELECT
-    USING (true);
+    TO authenticated
+    USING (auth.uid() = user_id);
 
 DROP POLICY IF EXISTS "Owners can update own record" ON public.mahal_owners;
 CREATE POLICY "Owners can update own record"

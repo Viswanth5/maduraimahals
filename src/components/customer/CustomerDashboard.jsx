@@ -13,13 +13,26 @@ export default function CustomerDashboard() {
     updateBookingStatus,
     savedMahals = [],
     toggleSaveMahal,
-    isMahalSaved,
   } = useVenue();
   const { lang, setLang, t } = useLanguage();
 
-  const [activeTab, setActiveTab] = useState('bookings');
+  const [activeTab, setActiveTab] = useState(() => {
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    return ['bookings', 'profile', 'saved'].includes(tab) ? tab : 'bookings';
+  });
   const [dbBookings, setDbBookings] = useState([]);
   const [loadingBookings, setLoadingBookings] = useState(false);
+
+  useEffect(() => {
+    const handlePop = () => {
+      const tab = new URLSearchParams(window.location.search).get('tab');
+      if (['bookings', 'profile', 'saved'].includes(tab)) {
+        setActiveTab(tab);
+      }
+    };
+    window.addEventListener('popstate', handlePop);
+    return () => window.removeEventListener('popstate', handlePop);
+  }, []);
 
   // Profile Form state
   const [fullName, setFullName] = useState(profile?.full_name || '');
@@ -27,6 +40,7 @@ export default function CustomerDashboard() {
   const [preferredLang, setPreferredLang] = useState(profile?.language || lang || 'en');
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileMessage, setProfileMessage] = useState('');
+  const [profileStatus, setProfileStatus] = useState('success');
 
   // Sync state when profile changes
   useEffect(() => {
@@ -107,9 +121,11 @@ export default function CustomerDashboard() {
       }
 
       await refreshProfile();
+      setProfileStatus('success');
       setProfileMessage(lang === 'ta' ? 'சுயவிவரம் வெற்றிகரமாக சேமிக்கப்பட்டது!' : 'Profile updated successfully!');
     } catch (err) {
       console.error('[CustomerDashboard] Update profile error:', err);
+      setProfileStatus('error');
       setProfileMessage(err.message || 'Failed to update profile.');
     } finally {
       setProfileSaving(false);
@@ -121,6 +137,11 @@ export default function CustomerDashboard() {
       updateBookingStatus(bookingId, 'Confirmed', {
         customerAcceptedAdjustedQuote: true,
       });
+      setDbBookings(prev => prev.map(b => (
+        b.id === bookingId
+          ? { ...b, status: 'Confirmed', customer_accepted_adjusted_quote: true }
+          : b
+      )));
       await updateSupabaseBooking(bookingId, {
         status: 'Confirmed',
         customer_accepted_adjusted_quote: true,
@@ -325,7 +346,7 @@ export default function CustomerDashboard() {
                         <button
                           className="btn-booking-action primary"
                           onClick={() => {
-                            window.history.pushState({}, '', `/booking-review`);
+                            window.history.pushState({}, '', `/mahal/${b.mahal_slug || 'meenakshi-grand'}/review`);
                             window.dispatchEvent(new Event('popstate'));
                           }}
                         >
@@ -352,8 +373,8 @@ export default function CustomerDashboard() {
             </div>
 
             {profileMessage && (
-              <div className={`auth-alert-box ${profileMessage.includes('Failed') ? 'error' : 'success'}`} style={{ marginBottom: '20px' }}>
-                <i className={`fas ${profileMessage.includes('Failed') ? 'fa-exclamation-circle' : 'fa-check-circle'}`} />
+              <div className={`auth-alert-box ${profileStatus === 'error' ? 'error' : 'success'}`} style={{ marginBottom: '20px' }}>
+                <i className={`fas ${profileStatus === 'error' ? 'fa-exclamation-circle' : 'fa-check-circle'}`} />
                 <div>{profileMessage}</div>
               </div>
             )}

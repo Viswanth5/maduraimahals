@@ -1,7 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { ALL_MAHALS } from '../data/mahals';
-import supabase from '../lib/supabase';
-import { updateSupabaseBooking } from '../auth/authService';
 import { useAuth } from '../auth/AuthContext';
 
 const VenueContext = createContext(null);
@@ -347,6 +345,10 @@ export function VenueProvider({ children }) {
     localStorage.setItem(STORAGE_KEYS.CALENDAR_BLOCKS, JSON.stringify(calendarBlocks));
   }, [calendarBlocks]);
 
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.SAVED_VENUES, JSON.stringify(savedMahalIds));
+  }, [savedMahalIds]);
+
   // Current resolved venue object
   const currentVenue = useMemo(() => {
     if (user && isOwner && ownerVenueData) {
@@ -411,15 +413,15 @@ export function VenueProvider({ children }) {
     const bookingWithId = {
       ...newBooking,
       id: newBooking.id || `MM-${Math.floor(100000 + Math.random() * 900000)}`,
-      mahalId: currentVenue.id,
-      mahalSlug: currentVenue.slug,
-      ownerId: user?.id,
+      mahalId: newBooking.mahalId || currentVenue.id,
+      mahalSlug: newBooking.mahalSlug || currentVenue.slug,
+      ownerId: newBooking.ownerId || currentVenue.ownerId || (isOwner ? user?.id : null),
       createdAt: new Date().toISOString(),
       status: newBooking.status || 'New Request'
     };
     setAllBookings(prev => [bookingWithId, ...prev]);
     return bookingWithId;
-  }, [currentVenue.id, currentVenue.slug, user?.id]);
+  }, [currentVenue.id, currentVenue.slug, currentVenue.ownerId, isOwner, user?.id]);
 
   const updateBookingStatus = useCallback((bookingId, newStatus, extraData = {}) => {
     setAllBookings(prev => prev.map(b => {
@@ -487,8 +489,16 @@ export function VenueProvider({ children }) {
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));
   }, []);
 
+  const venues = useMemo(() => (
+    user && isOwner && ownerVenueData ? [ownerVenueData, ...ALL_MAHALS] : ALL_MAHALS
+  ), [user, isOwner, ownerVenueData]);
+
+  const savedMahals = useMemo(() => (
+    venues.filter(v => savedMahalIds.includes(v.id))
+  ), [venues, savedMahalIds]);
+
   const value = {
-    venues: user && isOwner && ownerVenueData ? [ownerVenueData, ...ALL_MAHALS] : ALL_MAHALS,
+    venues,
     activeVenueId: currentVenue.id,
     setActiveVenueId,
     currentVenue,
@@ -508,6 +518,7 @@ export function VenueProvider({ children }) {
     addCalendarBlock,
     removeCalendarBlock,
     savedMahalIds,
+    savedMahals,
     toggleSaveMahal: (id) => setSavedMahalIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]),
     isMahalSaved: (id) => savedMahalIds.includes(id)
   };

@@ -1,0 +1,148 @@
+/* ══════════════════════════════════════════════════════════
+   BRAND LOADER — LUXURY HOSPITALITY INITIALIZATION SCREEN
+   Warm Ivory #FFFDF9 · Deep Emerald #0B3B2D · Warm Gold #D4AF37
+   ══════════════════════════════════════════════════════════ */
+
+.brand-loader-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background-color: #FFFDF9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+              visibility 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+  pointer-events: all;
+  user-select: none;
+}
+
+.brand-loader-overlay.fade-out {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.brand-loader-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 40px 32px;
+  max-width: 420px;
+  width: 90%;
+  animation: loaderCardAppear 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes loaderCardAppear {
+  0% {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Emblem Icon */
+.brand-loader-emblem {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #FFF8EE;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  color: #B89228;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 16px rgba(212, 175, 55, 0.14);
+  animation: emblemPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes emblemPulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 4px 16px rgba(212, 175, 55, 0.14);
+  }
+  50% {
+    transform: scale(1.05);
+    box-shadow: 0 8px 24px rgba(212, 175, 55, 0.28);
+  }
+}
+
+/* Brand Logo Mark */
+.brand-loader-logo {
+  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  font-size: 2.3rem;
+  font-weight: 700;
+  color: #0B3B2D;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin-bottom: 8px;
+}
+
+.brand-loader-logo span {
+  color: #B89228;
+  font-weight: 400;
+  font-style: italic;
+}
+
+/* Tagline */
+.brand-loader-tagline {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: #64748B;
+  margin-bottom: 26px;
+}
+
+/* Very Thin Gold Progress Track & Line */
+.brand-loader-progress-track {
+  width: 180px;
+  height: 2px;
+  background: rgba(212, 175, 55, 0.2);
+  border-radius: 2px;
+  overflow: hidden;
+  position: relative;
+}
+
+.brand-loader-progress-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #0B3B2D, #B89228, #D4AF37, #FFFDF9);
+  border-radius: 2px;
+  animation: brandProgress 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes brandProgress {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Reduced Motion Override */
+@media (prefers-reduced-motion: reduce) {
+  .brand-loader-overlay,
+  .brand-loader-card,
+  .brand-loader-emblem,
+  .brand-loader-progress-bar {
+    animation: none !important;
+    transition: opacity 0.3s ease !important;
+  }
+}

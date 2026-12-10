@@ -60,6 +60,10 @@ export default function BookingReviewPage({ slug }) {
 
   const [bookingData, setBookingData] = useState(defaultBookingState);
 
+  useEffect(() => {
+    setBookingData(defaultBookingState);
+  }, [defaultBookingState]);
+
   // Config shortcuts
   const config = useMemo(() => mahal.config || {
     hallRentalPerDay: mahal.priceNum || 150000,
