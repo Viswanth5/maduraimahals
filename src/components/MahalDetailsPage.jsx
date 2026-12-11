@@ -52,6 +52,56 @@ export default function MahalDetailsPage({ slug }) {
   const hasConfiguredCap = hasAnyConfiguredCapacity(seatingCap);
   const displayCapacityLabel = formatConfiguredGuestCapacity(seatingCap) || mahal.capacity || '';
 
+  // Dynamic SEO title, meta description & EventVenue JSON-LD for each Mahal page
+  useEffect(() => {
+    if (!mahal?.name) return;
+    const prevTitle = document.title;
+    document.title = `${mahal.name} (${mahal.area || 'Madurai'}) · MaduraiMahals.in`;
+
+    const metaDesc = document.querySelector('meta[name="description"]');
+    const prevDesc = metaDesc?.getAttribute('content') || '';
+    if (metaDesc) {
+      metaDesc.setAttribute(
+        'content',
+        `Book ${mahal.name} in ${mahal.area || 'Madurai'}. ${displayCapacityLabel ? `Capacity: ${displayCapacityLabel}. ` : ''}Starting from ${mahal.price || '₹50,000'}. View floor layout, dining capacity & direct quotes.`
+      );
+    }
+
+    const scriptId = 'mahal-eventvenue-jsonld';
+    let jsonLdEl = document.getElementById(scriptId);
+    if (!jsonLdEl) {
+      jsonLdEl = document.createElement('script');
+      jsonLdEl.id = scriptId;
+      jsonLdEl.type = 'application/ld+json';
+      document.head.appendChild(jsonLdEl);
+    }
+    jsonLdEl.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'EventVenue',
+      name: mahal.name,
+      description: mahal.about?.en || `${mahal.name} wedding hall in ${mahal.area || 'Madurai'}.`,
+      image: mahal.image,
+      url: `${window.location.origin}/mahal/${mahal.slug}`,
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: mahal.locationDetails?.address || mahal.area || 'Madurai',
+        addressLocality: mahal.city || 'Madurai',
+        addressRegion: 'Tamil Nadu',
+        addressCountry: 'IN',
+      },
+      ...(seatingCap.totalGuestCapacity || mahal.capacityNum
+        ? { maximumAttendeeCapacity: seatingCap.totalGuestCapacity || mahal.capacityNum }
+        : {}),
+    });
+
+    return () => {
+      document.title = prevTitle;
+      if (metaDesc && prevDesc) metaDesc.setAttribute('content', prevDesc);
+      const existing = document.getElementById(scriptId);
+      if (existing) existing.remove();
+    };
+  }, [mahal, displayCapacityLabel, seatingCap.totalGuestCapacity]);
+
   // Published Visual Layout (read-only for customers)
   const [publishedLayout, setPublishedLayout] = useState(null);
   const [layoutZoom, setLayoutZoom] = useState(0.75);
