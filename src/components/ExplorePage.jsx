@@ -54,7 +54,7 @@ const AMENITY_OPTIONS = [
 
 export default function ExplorePage({ initialLocationSlug = 'all' }) {
   const { lang, t } = useLanguage();
-  const { toggleSaveMahal, isMahalSaved } = useVenue();
+  const { venues, mahalsLoading, mahalsError, isMahalAvailableForDates, toggleSaveMahal, isMahalSaved } = useVenue();
 
   // Search & Filter State
   const [searchLocation, setSearchLocation] = useState('All Areas');
@@ -179,7 +179,8 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
 
   // Filter & Sort Logic
   const filteredMahals = useMemo(() => {
-    return ALL_MAHALS.filter(mahal => {
+    const sourceMahals = venues && venues.length > 0 ? venues : ALL_MAHALS;
+    return sourceMahals.filter(mahal => {
       // 1. Location filter
       if (activeAreaSlug !== 'all') {
         const targetArea = POPULAR_LOCATIONS.find(l => l.slug === activeAreaSlug)?.label;
@@ -194,6 +195,7 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
 
       // 2. Capacity filter
       if (searchCapacity !== 'any') {
+        if (!mahal.capacityNum) return false;
         const cap = parseInt(searchCapacity, 10);
         if (cap === 100 && mahal.capacityNum > 100) return false;
         if (cap === 200 && mahal.capacityNum > 200) return false;
@@ -245,15 +247,25 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
         if (!hasAll) return false;
       }
 
+      // 7. Date availability filter (exclude mahals with approved bookings / blocks on requested dates)
+      if (searchDate) {
+        const parts = searchDate.includes(' to ') ? searchDate.split(' to ') : [searchDate, searchDate];
+        const reqStart = parts[0]?.trim();
+        const reqEnd = (parts[1] || parts[0])?.trim();
+        if (reqStart && !isMahalAvailableForDates(mahal, reqStart, reqEnd)) {
+          return false;
+        }
+      }
+
       return true;
     }).sort((a, b) => {
-      if (sortBy === 'rating') return b.rating - a.rating;
-      if (sortBy === 'price_asc') return a.priceNum - b.priceNum;
-      if (sortBy === 'price_desc') return b.priceNum - a.priceNum;
-      if (sortBy === 'popular') return b.capacityNum - a.capacityNum;
+      if (sortBy === 'rating') return (b.rating || 0) - (a.rating || 0);
+      if (sortBy === 'price_asc') return (a.priceNum || 0) - (b.priceNum || 0);
+      if (sortBy === 'price_desc') return (b.priceNum || 0) - (a.priceNum || 0);
+      if (sortBy === 'popular') return (b.capacityNum || 0) - (a.capacityNum || 0);
       return 0; // recommended
     });
-  }, [activeAreaSlug, searchLocation, searchCapacity, searchBudget, searchPurpose, minRating, selectedAmenities, sortBy]);
+  }, [venues, activeAreaSlug, searchLocation, searchCapacity, searchBudget, searchPurpose, searchDate, minRating, selectedAmenities, sortBy, isMahalAvailableForDates]);
 
   const displayedMahals = filteredMahals.slice(0, visibleCount);
   const activeFiltersCount =
@@ -702,7 +714,14 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
           )}
 
           {/* ── 6. VENUE GRID ── */}
-          {isLoading ? (
+          {mahalsError && (
+            <div style={{ background: '#FEF3C7', border: '1px solid #F59E0B', color: '#92400E', padding: '10px 14px', borderRadius: 8, marginBottom: 16, fontSize: '0.86rem' }}>
+              <i className="fas fa-exclamation-triangle" style={{ marginRight: 8 }} />
+              {mahalsError}
+            </div>
+          )}
+
+          {isLoading || (mahalsLoading && filteredMahals.length === 0) ? (
             <div className="explore-3col-grid">
               {[1, 2, 3, 4, 5, 6].map(n => (
                 <div key={n} className="mahal-skeleton-card">
@@ -776,8 +795,8 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
                         <i className="fas fa-map-marker-alt" /> {mahal.area}
                       </span>
                       <span className="venue-rating-badge">
-                        <i className="fas fa-star" /> {mahal.rating}
-                        {mahal.reviewCount && <span className="review-count">({mahal.reviewCount})</span>}
+                        <i className="fas fa-star" /> {mahal.rating || 'New'}
+                        {mahal.reviewCount > 0 && <span className="review-count">({mahal.reviewCount})</span>}
                       </span>
                     </div>
 
@@ -788,7 +807,7 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
                     <div className="venue-specs-row">
                       <span className="venue-spec-item">
                         <i className="fas fa-users" />
-                        <span>{mahal.capacity}</span>
+                        <span>{mahal.capacity || 'Capacity on Request'}</span>
                       </span>
                       <span className="venue-price-tag">
                         <span className="price-label">{lang === 'ta' ? 'தொடங்கும் விலை' : 'Starting from'}</span>
@@ -798,12 +817,12 @@ export default function ExplorePage({ initialLocationSlug = 'all' }) {
 
                     {/* Restrained Amenity Chips */}
                     <div className="venue-amenities-row">
-                      {mahal.amenities.slice(0, 3).map(amId => (
+                      {(mahal.amenities || []).slice(0, 3).map(amId => (
                         <span key={amId} className="venue-amenity-chip">
                           {getAmenityLabel(amId)}
                         </span>
                       ))}
-                      {mahal.amenities.length > 3 && (
+                      {(mahal.amenities || []).length > 3 && (
                         <span className="venue-amenity-more">
                           +{mahal.amenities.length - 3}
                         </span>

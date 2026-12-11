@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useLanguage } from '../context/LanguageContext';
+import { normalizeVenueConfig } from '../utils/capacityUtils';
 import DatePickerSelect from './DatePickerSelect';
 import './EventConfiguratorModal.css';
 
@@ -23,18 +24,8 @@ export default function EventConfiguratorModal({ isOpen, mahal, initialDate, ini
     }
   }, [isOpen, initialStep]);
 
-  // Config object fallback
-  const config = useMemo(() => mahal?.config || {
-    hallRentalPerDay: mahal?.priceNum || 150000,
-    includedRoomsCount: 4,
-    extraRoomPricePerNight: 2500,
-    roomCategories: [{ id: 'std', name: 'Standard AC Room', pricePerNight: 2500, isAvailable: true }],
-    catering: { inHouseAvailable: true, outsideAllowed: true, outsideFee: 5000, vegOnly: false, packages: [{ id: 'std', name: 'Standard Veg Feast', pricePerPerson: 450 }] },
-    decoration: { inHouseAvailable: true, outsideAllowed: true, outsideFee: 5000, packages: [{ id: 'std', name: 'Basic Mandapam Decor', price: 18000 }] },
-    music: { inHouseAvailable: true, outsideAllowed: true, outsideFee: 0, inHousePrice: 15000, inHousePackageName: 'Traditional Nadaswaram' },
-    advanceDepositPercent: 25,
-    taxPercent: 18
-  }, [mahal]);
+  // Safely normalized config object fallback
+  const config = useMemo(() => normalizeVenueConfig(mahal), [mahal]);
 
   // Step 1: Events
   const [selectedEvents, setSelectedEvents] = useState(['Wedding']);

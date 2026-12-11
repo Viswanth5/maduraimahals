@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLanguage } from '../context/LanguageContext';
@@ -7,80 +7,16 @@ import './FeaturedMahals.css';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const MAHALS = [
-  {
-    id: 'meenakshi-grand',
-    name: 'Meenakshi Grand Palace',
-    area: 'Anna Nagar, Madurai',
-    rating: 4.9,
-    capacity: '1,200 Guests',
-    price: '₹1,50,000',
-    category: 'LUXURY MANDAPAM',
-    slug: 'meenakshi-grand',
-    image: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=1200&q=85',
-  },
-  {
-    id: 'nayak-palace',
-    name: 'Nayak Heritage Palace',
-    area: 'Tallakulam, Madurai',
-    rating: 5.0,
-    capacity: '1,500 Guests',
-    price: '₹2,00,000',
-    category: 'ROYAL HERITAGE',
-    slug: 'nayak-palace',
-    image: 'https://images.unsplash.com/photo-1478146059778-26028b07395a?w=1200&q=85',
-  },
-  {
-    id: 'vaigai-garden',
-    name: 'Vaigai Garden Lawn',
-    area: 'Bypass Road, Madurai',
-    rating: 4.8,
-    capacity: '800 Guests',
-    price: '₹85,000',
-    category: 'OPEN AIR LAWN',
-    slug: 'vaigai-garden',
-    image: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=1200&q=85',
-  },
-  {
-    id: 'thirumalai-terrace',
-    name: 'Thirumalai Terrace',
-    area: 'KK Nagar, Madurai',
-    rating: 4.7,
-    capacity: '500 Guests',
-    price: '₹60,000',
-    category: 'ROOFTOP MANDAPAM',
-    slug: 'thirumalai-terrace',
-    image: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1200&q=85',
-  },
-  {
-    id: 'koodal-banquet',
-    name: 'Koodal Banquet Hall',
-    area: 'Goripalayam, Madurai',
-    rating: 4.8,
-    capacity: '600 Guests',
-    price: '₹75,000',
-    category: 'MODERN BANQUET',
-    slug: 'koodal-banquet',
-    image: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=1200&q=85',
-  },
-  {
-    id: 'pandya-convention',
-    name: 'Pandya Convention Centre',
-    area: 'Villapuram, Madurai',
-    rating: 4.6,
-    capacity: '900 Guests',
-    price: '₹1,20,000',
-    category: 'CONVENTION HALL',
-    slug: 'pandya-convention',
-    image: 'https://images.unsplash.com/photo-1505236858219-8359eb29e329?w=1200&q=85',
-  },
-];
+const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=1200&q=85';
 
 export default function FeaturedMahals() {
   const { lang, t } = useLanguage();
-  const { toggleSaveMahal, isMahalSaved } = useVenue();
+  const { venues, mahalsLoading, toggleSaveMahal, isMahalSaved } = useVenue();
   const [activeIndex, setActiveIndex] = useState(0);
   const [progress, setProgress] = useState(0);
+
+  // Dynamically display live Supabase mahals alongside featured venues (up to 6 on homepage spotlight)
+  const displayMahals = useMemo(() => (venues || []).slice(0, 6), [venues]);
 
   const sectionRef = useRef(null);
   const headerRef = useRef(null);
@@ -104,12 +40,12 @@ export default function FeaturedMahals() {
       if (elapsed < SPOTLIGHT_DURATION) {
         progressAnimRef.current = requestAnimationFrame(animateProgress);
       } else {
-        setActiveIndex(prev => (prev + 1) % MAHALS.length);
+        setActiveIndex(prev => (displayMahals.length > 0 ? (prev + 1) % displayMahals.length : 0));
       }
     };
 
     progressAnimRef.current = requestAnimationFrame(animateProgress);
-  }, [SPOTLIGHT_DURATION]);
+  }, [SPOTLIGHT_DURATION, displayMahals.length]);
 
   useEffect(() => {
     startSpotlightTimer();
@@ -177,7 +113,7 @@ export default function FeaturedMahals() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const activeMahal = MAHALS[activeIndex];
+  const activeMahal = displayMahals[activeIndex] || displayMahals[0];
 
   return (
     <section id="featured" ref={sectionRef} className="spotlight-section">
@@ -196,9 +132,9 @@ export default function FeaturedMahals() {
 
             {/* Editorial Counter Indicator */}
             <div className="spotlight-counter">
-              <span className="current-num">0{activeIndex + 1}</span>
+              <span className="current-num">0{displayMahals.length > 0 ? activeIndex + 1 : 0}</span>
               <span className="counter-sep">—</span>
-              <span className="total-num">0{MAHALS.length}</span>
+              <span className="total-num">0{displayMahals.length}</span>
             </div>
           </div>
 
@@ -219,11 +155,16 @@ export default function FeaturedMahals() {
 
         {/* Spotlighting Mahals Grid */}
         <div className="spotlight-grid">
-          {MAHALS.map((mahal, index) => {
+          {mahalsLoading && displayMahals.length === 0 ? (
+            <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '48px 20px', color: '#64748B' }}>
+              Loading venues...
+            </div>
+          ) : displayMahals.map((mahal, index) => {
             const isSpotlight = index === activeIndex;
+            const imgUrl = mahal.image || FALLBACK_IMAGE;
             return (
               <div
-                key={mahal.id}
+                key={mahal.id || mahal.slug}
                 ref={el => { cardsRef.current[index] = el; }}
                 className={`spotlight-card ${isSpotlight ? 'spotlight-active' : 'spotlight-resting'}`}
                 onClick={() => {
@@ -236,7 +177,7 @@ export default function FeaturedMahals() {
                 <div className="card-img-container">
                   <div
                     className="card-img"
-                    style={{ backgroundImage: `url(${mahal.image})` }}
+                    style={{ backgroundImage: `url(${imgUrl})` }}
                   />
                   <div className="card-img-overlay" />
 
@@ -276,7 +217,7 @@ export default function FeaturedMahals() {
 
                   <div className="card-bottom-row">
                     <div className="card-meta">
-                      <span className="card-capacity">{mahal.capacity}</span>
+                      <span className="card-capacity">{mahal.capacity || 'Capacity on Request'}</span>
                       <span className="card-price">
                         {lang === 'ta' ? 'தொடங்கும் விலை' : 'From'} <strong>{mahal.price}</strong>
                       </span>

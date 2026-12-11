@@ -1,8 +1,136 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { ALL_MAHALS } from '../data/mahals';
 import { useAuth } from '../auth/AuthContext';
+import supabase from '../lib/supabase';
+import {
+  fetchPublicMahals,
+  updateOwnerMahal,
+  fetchOwnerBookings,
+  fetchPublicUnavailableDates,
+  updateSupabaseBooking,
+} from '../auth/authService';
+import {
+  normalizeSeatingDiningCapacity,
+  formatConfiguredGuestCapacity,
+} from '../utils/capacityUtils';
 
 const VenueContext = createContext(null);
+
+export function mapDbBookingToApp(b) {
+  if (!b) return null;
+  return {
+    id: b.booking_ref || b.id,
+    dbId: b.id,
+    bookingRef: b.booking_ref || b.id,
+    customerId: b.customer_id,
+    mahalId: b.mahal_id || b.mahal_slug,
+    mahalSlug: b.mahal_slug,
+    ownerId: b.owner_id,
+    customerName: b.customer_name,
+    customerPhone: b.customer_phone,
+    customerEmail: b.customer_email,
+    customerCity: b.customer_city || 'Madurai',
+    eventType: b.event_type || 'Wedding',
+    selectedEvents: Array.isArray(b.selected_events) ? b.selected_events : ['Wedding'],
+    startDate: b.start_date,
+    endDate: b.end_date || b.start_date,
+    eventDaysCount: b.event_days_count || 1,
+    guests: b.guests || 100,
+    guestBreakdown: b.guest_breakdown || {},
+    roomsRequired: b.rooms_required || 0,
+    selectedExtraRooms: b.selected_extra_rooms || 0,
+    roomNightsCount: b.room_nights_count || 1,
+    cateringChoice: b.catering_choice || 'in_house',
+    selectedCateringPkgId: b.selected_catering_pkg_id,
+    cateringPackageName: b.catering_package_name || '',
+    cateringPerPerson: Number(b.catering_per_person) || 0,
+    decorChoice: b.decor_choice || 'in_house',
+    selectedDecorPkgId: b.selected_decor_pkg_id,
+    decorPackageName: b.decor_package_name || '',
+    decorPrice: Number(b.decor_price) || 0,
+    musicChoice: b.music_choice || 'none',
+    musicPackageName: b.music_package_name || '',
+    musicPrice: Number(b.music_price) || 0,
+    dailySchedules: Array.isArray(b.daily_schedules) ? b.daily_schedules : [],
+    specialNotes: b.special_notes || '',
+    customerEstimatedTotal: Number(b.customer_estimated_total) || 0,
+    ownerFinalQuote: Number(b.owner_final_quote) || Number(b.customer_estimated_total) || 0,
+    isQuoteAdjusted: Boolean(b.is_quote_adjusted),
+    priceAdjustmentReason: b.price_adjustment_reason || '',
+    customerAcceptedAdjustedQuote: Boolean(b.customer_accepted_adjusted_quote),
+    status: b.status || 'New Request',
+    paidAmount: Number(b.paid_amount) || 0,
+    pendingAmount: Number(b.pending_amount) || Number(b.owner_final_quote) || Number(b.customer_estimated_total) || 0,
+    advanceDepositPercent: Number(b.advance_deposit_percent) || 25,
+    advanceRequired: Number(b.advance_required) || 0,
+    financialBreakdown: b.financial_breakdown || {},
+    requestDate: b.created_at ? new Date(b.created_at).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }) : '',
+    createdAt: b.created_at,
+    source: b.source || 'MaduraiMahals Online',
+  };
+}
+
+export function mapDbMahalToVenue(dbMahal) {
+  if (!dbMahal) return null;
+  const rawCap = {
+    ...(dbMahal.config?.seatingDiningCapacity || {}),
+    ...(dbMahal.seating_dining_capacity || {}),
+  };
+  const seatingDiningCapacity = normalizeSeatingDiningCapacity({
+    ...rawCap,
+    totalGuestCapacity: rawCap.totalGuestCapacity ?? rawCap.total_guest_capacity ?? dbMahal.capacity,
+    diningCapacityPerBatch: rawCap.diningCapacityPerBatch ?? rawCap.dining_capacity_per_batch ?? dbMahal.dining_capacity,
+  });
+  const totalGuests = seatingDiningCapacity.totalGuestCapacity;
+  const priceNum = Number(dbMahal.starting_price) || 50000;
+
+  return {
+    id: dbMahal.id,
+    dbMahalId: dbMahal.id,
+    ownerRecordId: dbMahal.owner_id,
+    name: dbMahal.name,
+    slug: dbMahal.slug,
+    area: dbMahal.area || 'Madurai',
+    city: dbMahal.city || 'Madurai',
+    address: dbMahal.address || `${dbMahal.area || ''}, ${dbMahal.city || 'Madurai'}`,
+    phone: dbMahal.phone || '',
+    email: dbMahal.email || '',
+    category: dbMahal.config?.category || 'LUXURY MANDAPAM',
+    capacityNum: totalGuests,
+    capacity: formatConfiguredGuestCapacity(seatingDiningCapacity),
+    diningCapacity: seatingDiningCapacity.diningCapacityPerBatch,
+    seatingDiningCapacity,
+    priceNum,
+    price: `₹${priceNum.toLocaleString('en-IN')}`,
+    rating: Number(dbMahal.rating) || 4.8,
+    reviewCount: Number(dbMahal.review_count) || 0,
+    image: dbMahal.image || 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=1200&q=85',
+    gallery: Array.isArray(dbMahal.gallery) && dbMahal.gallery.length > 0 ? dbMahal.gallery : undefined,
+    amenities: Array.isArray(dbMahal.amenities) && dbMahal.amenities.length > 0 ? dbMahal.amenities : ['ac', 'parking', 'dining', 'stage'],
+    eventTypes: Array.isArray(dbMahal.config?.eventTypes) && dbMahal.config.eventTypes.length > 0
+      ? dbMahal.config.eventTypes
+      : ['Wedding', 'Reception', 'Engagement', 'Family Function'],
+    about: dbMahal.description
+      ? { en: dbMahal.description, ta: dbMahal.description }
+      : undefined,
+    locationDetails: {
+      address: dbMahal.address || `${dbMahal.area || ''}, ${dbMahal.city || 'Madurai'}`,
+      area: dbMahal.area || '',
+      city: dbMahal.city || 'Madurai',
+      ...(dbMahal.config?.locationDetails || {}),
+    },
+    roomsDetails: dbMahal.rooms_details || {},
+    cateringDetails: dbMahal.catering_details || {},
+    decorDetails: dbMahal.decor_details || {},
+    policies: dbMahal.config?.policies || {},
+    config: dbMahal.config || {},
+    isVerified: dbMahal.verification_status === 'verified',
+    venueStatus: dbMahal.status || 'active',
+    onboardingComplete: dbMahal.config?.onboardingComplete ?? false,
+    onboardingStep: dbMahal.config?.onboardingStep ?? 1,
+    isOwnerConfigured: true,
+  };
+}
 
 const STORAGE_KEYS = {
   VENUE_OVERRIDE_PREFIX: 'madurai_mahals_override_',
@@ -153,38 +281,126 @@ export function VenueProvider({ children }) {
     return null;
   });
 
+  // Public mahals fetched from Supabase
+  const [dbMahals, setDbMahals] = useState([]);
+  const [mahalsLoading, setMahalsLoading] = useState(true);
+  const [mahalsError, setMahalsError] = useState(null);
+
+  const refreshPublicMahals = useCallback(async () => {
+    setMahalsLoading(true);
+    try {
+      const { data, error } = await fetchPublicMahals();
+      if (error) {
+        setMahalsError(error.message || 'Unable to load venues from database.');
+      } else {
+        setMahalsError(null);
+      }
+      if (Array.isArray(data)) {
+        setDbMahals(data.map(mapDbMahalToVenue).filter(Boolean));
+      }
+    } catch (err) {
+      setMahalsError(err?.message || 'Unable to load venues.');
+    } finally {
+      setMahalsLoading(false);
+    }
+  }, []);
+
+  // Public unavailable dates (approved bookings + calendar blocks)
+  const [unavailableDates, setUnavailableDates] = useState([]);
+
+  const refreshUnavailableDates = useCallback(async () => {
+    const rows = await fetchPublicUnavailableDates();
+    setUnavailableDates(Array.isArray(rows) ? rows : []);
+  }, []);
+
+  useEffect(() => {
+    refreshPublicMahals();
+    refreshUnavailableDates();
+
+    // Real-time subscription for new/updated public mahals and booking availability
+    const channel = supabase
+      .channel('public:mahals_and_availability')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'mahals' },
+        () => {
+          refreshPublicMahals();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'bookings' },
+        () => {
+          refreshUnavailableDates();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [refreshPublicMahals, refreshUnavailableDates]);
+
   // Re-sync owner venue when auth user changes
   useEffect(() => {
     if (user && isOwner) {
+      const dbMahal = ownerProfile?.mahals?.[0];
       const saved = localStorage.getItem(STORAGE_KEYS.OWNER_VENUE_PREFIX + user.id);
       if (saved) {
         try {
-          setOwnerVenueData(JSON.parse(saved));
+          const parsed = JSON.parse(saved);
+          // Merge DB identifiers if available
+          const merged = {
+            ...parsed,
+            dbMahalId: parsed.dbMahalId || dbMahal?.id || null,
+            ownerRecordId: parsed.ownerRecordId || ownerProfile?.id || dbMahal?.owner_id || null,
+            seatingDiningCapacity: normalizeSeatingDiningCapacity(
+              parsed.seatingDiningCapacity || dbMahal?.seating_dining_capacity || {}
+            ),
+          };
+          setOwnerVenueData(merged);
           return;
         } catch (e) {}
       }
 
-      // Generate default owner venue structure based on signup metadata
-      const businessName = user.user_metadata?.business_name || user.user_metadata?.mahal_name || ownerProfile?.business_name || ownerProfile?.mahals?.[0]?.name || 'MAVAMM';
-      const ownerName = user.user_metadata?.owner_name || profile?.full_name || 'Naveen Kumar';
-      const area = user.user_metadata?.area || ownerProfile?.area || 'Anna Nagar';
+      if (dbMahal) {
+        const mapped = mapDbMahalToVenue(dbMahal);
+        const ownerVenueFromDb = {
+          ...mapped,
+          ownerId: user.id,
+          ownerName: ownerProfile?.owner_name || profile?.full_name || 'Venue Owner',
+          ownerPhone: dbMahal.phone || ownerProfile?.phone || profile?.phone || '',
+          ownerEmail: dbMahal.email || user.email || '',
+        };
+        setOwnerVenueData(ownerVenueFromDb);
+        localStorage.setItem(STORAGE_KEYS.OWNER_VENUE_PREFIX + user.id, JSON.stringify(ownerVenueFromDb));
+        return;
+      }
+
+      // Generate initial owner venue structure without any fabricated capacity defaults
+      const businessName = user.user_metadata?.business_name || user.user_metadata?.mahal_name || ownerProfile?.business_name || 'My Mahal';
+      const ownerName = user.user_metadata?.owner_name || profile?.full_name || 'Venue Owner';
+      const area = user.user_metadata?.area || ownerProfile?.area || 'Madurai';
       const city = user.user_metadata?.city || ownerProfile?.city || 'Madurai';
-      const slug = businessName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `mahal-${user.id.substring(0, 6)}`;
+      const slug = (businessName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'mahal') + '-' + user.id.substring(0, 6);
       const venueId = `venue_${user.id}`;
 
       const newOwnerVenue = {
         id: venueId,
+        dbMahalId: null,
+        ownerRecordId: ownerProfile?.id || null,
         ownerId: user.id,
         name: businessName,
         slug,
         ownerName,
-        ownerPhone: user.user_metadata?.phone || profile?.phone || '+91 98401 23456',
-        ownerEmail: user.email || 'owner@mavamm.com',
+        ownerPhone: user.user_metadata?.phone || profile?.phone || '',
+        ownerEmail: user.email || '',
         category: 'LUXURY MANDAPAM',
-        capacity: '1,000 Guests',
-        capacityNum: 1000,
-        diningCapacity: 300,
-        parkingCount: 150,
+        capacity: '',
+        capacityNum: null,
+        diningCapacity: null,
+        seatingDiningCapacity: normalizeSeatingDiningCapacity({}),
+        parkingCount: null,
         price: '₹1,50,000',
         rating: 0,
         reviewCount: 0,
@@ -194,8 +410,8 @@ export function VenueProvider({ children }) {
         address: `${area}, ${city}`,
         image: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=1200&q=85',
         about: {
-          en: `Welcome to ${businessName}, Madurai's premier luxury wedding mandapam located in ${area}.`,
-          ta: `${businessName} - மதுரையின் முன்னணி திருமண மஹால்.`
+          en: `Welcome to ${businessName}, located in ${area}, ${city}.`,
+          ta: `${businessName} - ${area}, ${city}.`
         },
         policies: {
           depositPercent: '25% Advance Deposit',
@@ -208,33 +424,33 @@ export function VenueProvider({ children }) {
           address: `${area}, ${city}`,
           area,
           city,
-          landmark: `Near ${area} Main Road`
+          landmark: ''
         },
         roomsDetails: {
-          totalRooms: 14,
-          includedRooms: 4,
-          extraRoomPrice: 2500
+          totalRooms: 0,
+          includedRooms: 0,
+          extraRoomPrice: 0
         },
         cateringDetails: {
           inHouse: true,
           outsideAllowed: true,
-          vegPerPlate: 450,
-          nonVegPerPlate: 650
+          vegPerPlate: 0,
+          nonVegPerPlate: 0
         },
         decorDetails: {
           inHouse: true,
           outsideAllowed: true,
-          minDecorPrice: 25000
+          minDecorPrice: 0
         },
         verificationDetails: {
-          status: 'verified',
-          verifiedDate: '2026-08-20',
-          gstNumber: '33AAACM1234K1ZV',
-          fssaiNumber: '12423015000452'
+          status: ownerProfile?.verification_status || 'pending',
+          gstNumber: ownerProfile?.gst_number || '',
+          fssaiNumber: ownerProfile?.fssai_number || ''
         },
         venueStatus: 'active',
         onboardingComplete: false,
-        onboardingStep: 1
+        onboardingStep: 1,
+        isOwnerConfigured: true,
       };
 
       setOwnerVenueData(newOwnerVenue);
@@ -333,6 +549,38 @@ export function VenueProvider({ children }) {
     localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(allBookings));
   }, [allBookings]);
 
+  // Load real Supabase bookings for the logged-in owner
+  const [ownerDbBookings, setOwnerDbBookings] = useState([]);
+
+  const refreshOwnerBookings = useCallback(async () => {
+    if (!user || !isOwner || !ownerProfile?.id) {
+      setOwnerDbBookings([]);
+      return;
+    }
+    const rows = await fetchOwnerBookings(ownerProfile.id);
+    setOwnerDbBookings(rows.map(mapDbBookingToApp).filter(Boolean));
+  }, [user, isOwner, ownerProfile?.id]);
+
+  useEffect(() => {
+    refreshOwnerBookings();
+    if (!user || !isOwner || !ownerProfile?.id) return;
+
+    const ownerChannel = supabase
+      .channel(`owner-bookings-${ownerProfile.id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'bookings', filter: `owner_id=eq.${ownerProfile.id}` },
+        () => {
+          refreshOwnerBookings();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(ownerChannel);
+    };
+  }, [user, isOwner, ownerProfile?.id, refreshOwnerBookings]);
+
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify(notifications));
   }, [notifications]);
@@ -377,23 +625,106 @@ export function VenueProvider({ children }) {
     };
   }, [user, isOwner, ownerVenueData, activeVenueId, venueOverrides]);
 
-  // Venue-filtered bookings
+  // Venue-filtered bookings (merges real Supabase owner bookings + local bookings)
   const bookings = useMemo(() => {
     if (user && isOwner && ownerVenueData) {
-      return allBookings.filter(b => b.mahalId === ownerVenueData.id || b.ownerId === user.id);
+      const byRef = new Map();
+      ownerDbBookings.forEach(b => byRef.set(b.id, b));
+      allBookings.forEach(b => {
+        if ((b.mahalId === ownerVenueData.id || b.mahalId === ownerVenueData.dbMahalId || b.mahalSlug === ownerVenueData.slug || b.ownerId === user.id || b.ownerId === ownerProfile?.id) && !byRef.has(b.id)) {
+          byRef.set(b.id, b);
+        }
+      });
+      return Array.from(byRef.values());
     }
     return allBookings.filter(b => b.mahalId === currentVenue.id || b.mahalSlug === currentVenue.slug);
-  }, [allBookings, user, isOwner, ownerVenueData, currentVenue]);
+  }, [allBookings, ownerDbBookings, user, isOwner, ownerVenueData, ownerProfile?.id, currentVenue]);
 
-  // Update current venue state
+  // Update current venue state and persist to Supabase
   const updateCurrentVenue = useCallback((updates) => {
     if (user && isOwner && ownerVenueData) {
+      const normalizedCapacity = updates.seatingDiningCapacity
+        ? normalizeSeatingDiningCapacity(updates.seatingDiningCapacity)
+        : normalizeSeatingDiningCapacity(ownerVenueData.seatingDiningCapacity);
+
       const updated = {
         ...ownerVenueData,
-        ...updates
+        ...updates,
+        seatingDiningCapacity: normalizedCapacity,
+        capacityNum: updates.capacityNum !== undefined ? updates.capacityNum : normalizedCapacity.totalGuestCapacity,
+        capacity: updates.capacity !== undefined
+          ? updates.capacity
+          : formatConfiguredGuestCapacity(normalizedCapacity),
+        diningCapacity: updates.diningCapacity !== undefined
+          ? updates.diningCapacity
+          : normalizedCapacity.diningCapacityPerBatch,
       };
       setOwnerVenueData(updated);
       localStorage.setItem(STORAGE_KEYS.OWNER_VENUE_PREFIX + user.id, JSON.stringify(updated));
+
+      // Sync to dbMahals state immediately
+      setDbMahals(prev => {
+        const idx = prev.findIndex(m => m.slug === updated.slug || (updated.dbMahalId && m.id === updated.dbMahalId));
+        if (idx >= 0) {
+          const next = [...prev];
+          next[idx] = { ...next[idx], ...updated };
+          return next;
+        }
+        return [updated, ...prev];
+      });
+
+      // Persist to Supabase mahals table (store seatingDiningCapacity inside existing config JSONB + capacity/dining_capacity columns)
+      const dbUpdates = {
+        name: updated.name,
+        area: updated.area,
+        city: updated.city || 'Madurai',
+        address: updated.locationDetails?.address || updated.address,
+        phone: updated.phone,
+        email: updated.email,
+        description: updated.about?.en || '',
+        image: updated.image,
+        capacity: normalizedCapacity.totalGuestCapacity,
+        dining_capacity: normalizedCapacity.diningCapacityPerBatch,
+        rooms_details: updated.roomsDetails || {},
+        catering_details: updated.cateringDetails || {},
+        decor_details: updated.decorDetails || {},
+        status: updated.venueStatus || 'active',
+        config: {
+          ...(updated.config || {}),
+          category: updated.category,
+          policies: updated.policies,
+          locationDetails: updated.locationDetails,
+          seatingDiningCapacity: normalizedCapacity,
+          onboardingComplete: updated.onboardingComplete,
+          onboardingStep: updated.onboardingStep,
+        },
+      };
+
+      return updateOwnerMahal({
+        mahalId: updated.dbMahalId,
+        ownerRecordId: updated.ownerRecordId || ownerProfile?.id,
+        userId: user.id,
+        ownerFallback: {
+          ownerName: updated.ownerName || profile?.full_name,
+          businessName: updated.name,
+          phone: updated.phone,
+          email: updated.email,
+        },
+        updates: dbUpdates,
+      }).then((savedRow) => {
+        if (savedRow?.id) {
+          const withDbId = {
+            ...updated,
+            dbMahalId: savedRow.id,
+            ownerRecordId: savedRow.owner_id,
+            slug: savedRow.slug || updated.slug,
+          };
+          setOwnerVenueData(withDbId);
+          localStorage.setItem(STORAGE_KEYS.OWNER_VENUE_PREFIX + user.id, JSON.stringify(withDbId));
+          refreshPublicMahals();
+        }
+        return savedRow;
+      });
     } else {
       setVenueOverrides(prev => {
         const venueId = currentVenue.id;
@@ -402,8 +733,9 @@ export function VenueProvider({ children }) {
         localStorage.setItem(STORAGE_KEYS.VENUE_OVERRIDE_PREFIX + venueId, JSON.stringify(newOverride));
         return { ...prev, [venueId]: newOverride };
       });
+      return Promise.resolve(true);
     }
-  }, [user, isOwner, ownerVenueData, currentVenue.id]);
+  }, [user, isOwner, ownerVenueData, ownerProfile?.id, profile?.full_name, currentVenue.id, refreshPublicMahals]);
 
   const updateVenueStatus = useCallback((status) => {
     updateCurrentVenue({ venueStatus: status });
@@ -424,13 +756,33 @@ export function VenueProvider({ children }) {
   }, [currentVenue.id, currentVenue.slug, currentVenue.ownerId, isOwner, user?.id]);
 
   const updateBookingStatus = useCallback((bookingId, newStatus, extraData = {}) => {
+    const targetBooking = ownerDbBookings.find(b => b.id === bookingId || b.dbId === bookingId)
+      || allBookings.find(b => b.id === bookingId || b.dbId === bookingId);
+
     setAllBookings(prev => prev.map(b => {
-      if (b.id === bookingId) {
+      if (b.id === bookingId || b.dbId === bookingId) {
         return { ...b, status: newStatus, ...extraData, updatedAt: new Date().toISOString() };
       }
       return b;
     }));
-  }, []);
+
+    setOwnerDbBookings(prev => prev.map(b => {
+      if (b.id === bookingId || b.dbId === bookingId) {
+        return { ...b, status: newStatus, ...extraData, updatedAt: new Date().toISOString() };
+      }
+      return b;
+    }));
+
+    const dbTargetId = targetBooking?.dbId || bookingId;
+    const dbUpdates = { status: newStatus };
+    if (extraData.customerAcceptedAdjustedQuote !== undefined) {
+      dbUpdates.customer_accepted_adjusted_quote = extraData.customerAcceptedAdjustedQuote;
+    }
+
+    updateSupabaseBooking(dbTargetId, dbUpdates).then(() => {
+      refreshUnavailableDates();
+    });
+  }, [ownerDbBookings, allBookings, refreshUnavailableDates]);
 
   const adjustBookingQuote = useCallback((bookingId, newQuote, reason) => {
     setAllBookings(prev => prev.map(b => {
@@ -489,16 +841,75 @@ export function VenueProvider({ children }) {
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));
   }, []);
 
-  const venues = useMemo(() => (
-    user && isOwner && ownerVenueData ? [ownerVenueData, ...ALL_MAHALS] : ALL_MAHALS
-  ), [user, isOwner, ownerVenueData]);
+  const venues = useMemo(() => {
+    const bySlug = new Map();
+    // Put live Supabase mahals first so newly registered active mahals appear prominently
+    dbMahals.forEach(m => {
+      if (m?.slug && m.venueStatus === 'active') {
+        bySlug.set(m.slug, m);
+      }
+    });
+    if (user && isOwner && ownerVenueData?.slug && ownerVenueData.venueStatus !== 'unavailable' && ownerVenueData.venueStatus !== 'archived') {
+      bySlug.set(ownerVenueData.slug, { ...(bySlug.get(ownerVenueData.slug) || {}), ...ownerVenueData });
+    }
+    ALL_MAHALS.forEach(m => {
+      const override = venueOverrides[m.id];
+      const existing = bySlug.get(m.slug);
+      if (existing) {
+        bySlug.set(m.slug, { ...m, ...(override || {}), ...existing });
+      } else {
+        bySlug.set(m.slug, override ? { ...m, ...override } : m);
+      }
+    });
+    return Array.from(bySlug.values());
+  }, [user, isOwner, ownerVenueData, dbMahals, venueOverrides]);
 
   const savedMahals = useMemo(() => (
     venues.filter(v => savedMahalIds.includes(v.id))
   ), [venues, savedMahalIds]);
 
+  // Check if a mahal is available for [reqStart, reqEnd] (excludes approved bookings & calendar blocks)
+  const isMahalAvailableForDates = useCallback((mahal, reqStart, reqEnd) => {
+    if (!mahal || !reqStart) return true;
+    const end = reqEnd || reqStart;
+    const mahalIdentifiers = [mahal.id, mahal.dbMahalId, mahal.slug].filter(Boolean);
+
+    // 1. Check Supabase RPC unavailable dates (Confirmed / Partially Paid / Fully Paid / Completed + calendar_blocks)
+    const blockedInDb = unavailableDates.some(item => {
+      const matchesMahal =
+        (item.mahal_id && mahalIdentifiers.includes(item.mahal_id)) ||
+        (item.mahal_slug && mahalIdentifiers.includes(item.mahal_slug));
+      if (!matchesMahal || !item.start_date) return false;
+      const bEnd = item.end_date || item.start_date;
+      return item.start_date <= end && bEnd >= reqStart;
+    });
+    if (blockedInDb) return false;
+
+    // 2. Also check local confirmed bookings (excluding 'Cancelled' rejected bookings & pending requests)
+    const APPROVED_STATUSES = ['Confirmed', 'Partially Paid', 'Fully Paid', 'Completed'];
+    const blockedLocally = allBookings.some(b => {
+      if (!APPROVED_STATUSES.includes(b.status)) return false;
+      const matchesMahal =
+        (b.mahalId && mahalIdentifiers.includes(b.mahalId)) ||
+        (b.mahalSlug && mahalIdentifiers.includes(b.mahalSlug));
+      if (!matchesMahal || !b.startDate) return false;
+      const bEnd = b.endDate || b.startDate;
+      return b.startDate <= end && bEnd >= reqStart;
+    });
+    if (blockedLocally) return false;
+
+    return true;
+  }, [unavailableDates, allBookings]);
+
   const value = {
     venues,
+    dbMahals,
+    mahalsLoading,
+    mahalsError,
+    refreshPublicMahals,
+    unavailableDates,
+    refreshUnavailableDates,
+    isMahalAvailableForDates,
     activeVenueId: currentVenue.id,
     setActiveVenueId,
     currentVenue,

@@ -1,0 +1,664 @@
+/* BookMyShow-inspired Mahal Layout Designer & Customer Preview (Emerald Royale Theme) */
+
+.layout-designer-root {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.layout-designer-topbar {
+  background: #ffffff;
+  border: 1px solid #e6e1d6;
+  border-radius: 14px;
+  padding: 18px 22px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.layout-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.layout-status-badge.published {
+  background: rgba(15, 83, 64, 0.12);
+  color: #0F5340;
+  border: 1px solid rgba(15, 83, 64, 0.25);
+}
+
+.layout-status-badge.draft {
+  background: rgba(184, 148, 31, 0.14);
+  color: #8C6D10;
+  border: 1px solid rgba(184, 148, 31, 0.35);
+}
+
+.layout-metrics-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.layout-metric-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #FAF7F2;
+  border: 1px solid #E8E2D5;
+  border-radius: 10px;
+  padding: 8px 14px;
+}
+
+.layout-metric-pill i {
+  color: #B8941F;
+  font-size: 1rem;
+}
+
+.layout-metric-pill .lbl {
+  display: block;
+  font-size: 0.72rem;
+  color: #64748B;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.layout-metric-pill strong {
+  font-size: 0.98rem;
+  color: #0F5340;
+}
+
+.layout-designer-workspace {
+  display: grid;
+  grid-template-columns: 1fr 310px;
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 1120px) {
+  .layout-designer-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+.layout-canvas-card {
+  background: #ffffff;
+  border: 1px solid #e6e1d6;
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.layout-toolbar {
+  padding: 12px 16px;
+  background: #FAF7F2;
+  border-bottom: 1px solid #E8E2D5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.layout-add-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-layout-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  border: 1px solid #D8D1C2;
+  background: #ffffff;
+  color: #1E293B;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.btn-layout-tool:hover {
+  border-color: #0F5340;
+  color: #0F5340;
+  background: rgba(15, 83, 64, 0.05);
+}
+
+.btn-layout-tool i {
+  color: #B8941F;
+}
+
+.layout-zoom-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  border: 1px solid #D8D1C2;
+  border-radius: 8px;
+  padding: 4px 8px;
+}
+
+.layout-zoom-controls button {
+  background: transparent;
+  border: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: #1E293B;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.layout-zoom-controls button:hover {
+  background: #F1EFEA;
+  color: #0F5340;
+}
+
+.layout-zoom-controls span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  min-width: 44px;
+  text-align: center;
+  color: #334155;
+}
+
+/* Canvas Viewport */
+.bms-canvas-viewport {
+  width: 100%;
+  overflow: auto;
+  background: #F4F1EA;
+  padding: 20px;
+  min-height: 460px;
+  max-height: 700px;
+}
+
+.bms-canvas-sizer {
+  position: relative;
+  margin: 0 auto;
+}
+
+.bms-canvas-board {
+  position: relative;
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(to right, rgba(15, 83, 64, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 83, 64, 0.045) 1px, transparent 1px);
+  background-size: 24px 24px;
+  border: 2px solid #D9D2C3;
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.07);
+  overflow: hidden;
+  user-select: none;
+}
+
+.bms-canvas-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #64748B;
+  text-align: center;
+  padding: 24px;
+  pointer-events: none;
+}
+
+.bms-canvas-empty i {
+  font-size: 2.2rem;
+  color: #C5A059;
+  opacity: 0.7;
+}
+
+.bms-canvas-element {
+  position: absolute;
+  border-radius: 10px;
+  cursor: grab;
+  transition: box-shadow 0.15s ease;
+  touch-action: none;
+}
+
+.bms-canvas-element:active {
+  cursor: grabbing;
+}
+
+.bms-canvas-element.read-only {
+  cursor: default;
+  pointer-events: none;
+}
+
+.bms-canvas-element.selected {
+  outline: 2.5px solid #D4AF37;
+  box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.22);
+  z-index: 10;
+}
+
+/* 1. Stage Visual */
+.bms-stage-visual {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #0D4435 0%, #14634D 100%);
+  border: 2px solid #C5A059;
+  border-radius: 10px;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  padding: 8px 12px;
+  text-align: center;
+}
+
+.bms-stage-arc {
+  position: absolute;
+  bottom: -14px;
+  left: 12%;
+  right: 12%;
+  height: 20px;
+  border-top: 2px dashed rgba(212, 175, 55, 0.55);
+  border-radius: 50%;
+}
+
+.bms-stage-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.bms-stage-badge {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #F2D675;
+  text-transform: uppercase;
+}
+
+.bms-stage-dims {
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* 2. Guest Seating Visual (BookMyShow-style rows) */
+.bms-seating-visual {
+  width: 100%;
+  height: 100%;
+  background: rgba(250, 247, 242, 0.96);
+  border: 1.5px solid #CBD5E1;
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.bms-el-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.bms-el-title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bms-seating-visual .bms-el-title {
+  color: #1E293B;
+}
+
+.bms-el-count-pill {
+  background: #0F5340;
+  color: #ffffff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.bms-el-count-pill.dining {
+  background: #9A7410;
+}
+
+.bms-chairs-matrix {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 4px 0;
+}
+
+.bms-chair-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bms-chair-seat {
+  width: 9px;
+  height: 9px;
+  border-radius: 2.5px 2.5px 4px 4px;
+  background: #ffffff;
+  border: 1.5px solid #0F5340;
+  box-shadow: 0 1px 0 rgba(15, 83, 64, 0.25);
+  flex-shrink: 0;
+}
+
+.bms-el-meta {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #64748B;
+  text-align: center;
+}
+
+/* 3. Dining Area Visual */
+.bms-dining-visual {
+  width: 100%;
+  height: 100%;
+  background: rgba(255, 251, 240, 0.96);
+  border: 1.5px solid #DFC98A;
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.bms-dining-visual .bms-el-title {
+  color: #5C4308;
+}
+
+.bms-tables-grid {
+  flex: 1;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  overflow: hidden;
+  padding: 4px;
+}
+
+.bms-table-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.bms-table-chairs-strip {
+  display: flex;
+  gap: 2px;
+}
+
+.bms-dining-chair {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #B8941F;
+}
+
+.bms-table-surface {
+  background: #ffffff;
+  border: 1.5px solid #B8941F;
+  color: #5C4308;
+  font-size: 0.62rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bms-table-surface.rect {
+  width: 34px;
+  height: 18px;
+  border-radius: 4px;
+}
+
+.bms-table-surface.round {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+.bms-resize-handle {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #D4AF37;
+  color: #ffffff;
+  font-size: 0.62rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: nwse-resize;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+/* Inspector Sidebar */
+.layout-inspector-panel {
+  background: #ffffff;
+  border: 1px solid #e6e1d6;
+  border-radius: 14px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.layout-inspector-panel h4 {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #0F5340;
+  margin: 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #EAE6DE;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.inspector-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.inspector-field label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.inspector-field input,
+.inspector-field select {
+  padding: 7px 10px;
+  border: 1px solid #D8D1C2;
+  border-radius: 7px;
+  font-size: 0.85rem;
+  color: #1E293B;
+}
+
+.inspector-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.btn-delete-element {
+  margin-top: 6px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid #FCA5A5;
+  background: #FEF2F2;
+  color: #B91C1C;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-delete-element:hover {
+  background: #FEE2E2;
+}
+
+/* Customer Read-Only Preview */
+.customer-layout-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.customer-layout-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 12px;
+  font-size: 0.8rem;
+  color: #475569;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.legend-swatch.stage {
+  background: #0F5340;
+  border: 1px solid #C5A059;
+}
+
+.legend-swatch.seating {
+  background: #ffffff;
+  border: 1.5px solid #0F5340;
+}
+
+.legend-swatch.dining {
+  background: #FFFBF0;
+  border: 1.5px solid #B8941F;
+}
+
+.layout-unavailable-box {
+  background: #FAF7F2;
+  border: 1px dashed #D8D1C2;
+  border-radius: 12px;
+  padding: 28px 20px;
+  text-align: center;
+  color: #64748B;
+}
+
+.layout-unavailable-box i {
+  font-size: 1.8rem;
+  color: #C5A059;
+  margin-bottom: 8px;
+}
+
+/* Zone Tabs (Main Hall vs Separate Dining Area) */
+.layout-zone-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: #F4F1EA;
+  padding: 5px;
+  border-radius: 10px;
+  border: 1px solid #E5DFD3;
+}
+
+.layout-zone-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.layout-zone-tab.active {
+  background: #0F5340;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 83, 64, 0.22);
+}
+
+.layout-zone-tab.active i {
+  color: #F2D675;
+}
+
+/* Fullscreen Layout Workspace */
+.layout-fullscreen-active {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 99990 !important;
+  background: #F4F1EA !important;
+  padding: 16px 20px !important;
+  overflow: auto !important;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.layout-fullscreen-active .bms-canvas-viewport {
+  max-height: calc(100vh - 210px) !important;
+  min-height: calc(100vh - 240px) !important;
+}
+
+.layout-fullscreen-customer {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 99990 !important;
+  background: #ffffff !important;
+  padding: 20px 24px !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  overflow: auto !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.layout-fullscreen-customer .bms-canvas-viewport {
+  flex: 1;
+  max-height: calc(100vh - 210px) !important;
+  min-height: calc(100vh - 240px) !important;
+}

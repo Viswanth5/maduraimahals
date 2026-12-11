@@ -7,6 +7,7 @@ import OwnerBookings from './OwnerBookings';
 import OwnerRequests from './OwnerRequests';
 import OwnerCalendar from './OwnerCalendar';
 import OwnerMyMahal from './OwnerMyMahal';
+import OwnerLayoutDesigner from './OwnerLayoutDesigner';
 import OwnerRooms from './OwnerRooms';
 import OwnerCatering from './OwnerCatering';
 import OwnerDecoration from './OwnerDecoration';
@@ -145,6 +146,10 @@ export default function OwnerDashboard() {
 
           {activeTab === 'my-mahal' && (
             <OwnerMyMahal onOpenOnboarding={handleOpenOnboarding} />
+          )}
+
+          {activeTab === 'layout-designer' && (
+            <OwnerLayoutDesigner />
           )}
 
           {activeTab === 'rooms' && (

@@ -4,12 +4,14 @@ import { useVenue } from '../context/VenueContext';
 import { useAuth } from '../auth/AuthContext';
 import { createSupabaseBooking } from '../auth/authService';
 import { getMahalBySlug } from '../data/mahals';
+import { normalizeVenueConfig } from '../utils/capacityUtils';
 import EventConfiguratorModal from './EventConfiguratorModal';
 import AuthModal from './auth/AuthModal';
 import './BookingReviewPage.css';
 
 export default function BookingReviewPage({ slug }) {
   const { t } = useLanguage();
+  const { addBooking, bookings, updateBookingStatus, sendMessage, venues, isMahalAvailableForDates } = useVenue();
 
   // Parse active slug from prop or URL
   const activeSlug = useMemo(() => {
@@ -18,7 +20,9 @@ export default function BookingReviewPage({ slug }) {
     return params.get('slug') || 'meenakshi-grand';
   }, [slug]);
 
-  const mahal = useMemo(() => getMahalBySlug(activeSlug), [activeSlug]);
+  const mahal = useMemo(() => (
+    venues.find(m => m.slug === activeSlug || m.id === activeSlug) || getMahalBySlug(activeSlug)
+  ), [venues, activeSlug]);
 
   // Unified single booking state model
   const defaultBookingState = useMemo(() => {
@@ -47,9 +51,9 @@ export default function BookingReviewPage({ slug }) {
       guestBreakdown: { Wedding: 500, Reception: 800 },
       selectedExtraRooms: 2,
       cateringChoice: 'in_house', // 'in_house' | 'outside' | 'none'
-      selectedCateringPkgId: mahal.config?.catering?.packages[0]?.id || 'std',
+      selectedCateringPkgId: mahal.config?.catering?.packages?.[0]?.id || 'std',
       decorChoice: 'in_house', // 'in_house' | 'outside' | 'none'
-      selectedDecorPkgId: mahal.config?.decoration?.packages[0]?.id || 'std',
+      selectedDecorPkgId: mahal.config?.decoration?.packages?.[0]?.id || 'std',
       musicChoice: 'in_house', // 'in_house' | 'outside' | 'none'
       dailySchedules: [
         { dayNum: 1, date: '12 October 2026', eventName: 'Wedding', startTime: '10:00 AM', endTime: '04:00 PM' },
@@ -64,17 +68,8 @@ export default function BookingReviewPage({ slug }) {
     setBookingData(defaultBookingState);
   }, [defaultBookingState]);
 
-  // Config shortcuts
-  const config = useMemo(() => mahal.config || {
-    hallRentalPerDay: mahal.priceNum || 150000,
-    includedRoomsCount: 4,
-    extraRoomPricePerNight: 2500,
-    catering: { inHouseAvailable: true, outsideAllowed: true, outsideFee: 5000, packages: [{ id: 'std', name: 'Grand Royal Feast', pricePerPerson: 450 }] },
-    decoration: { inHouseAvailable: true, outsideAllowed: true, outsideFee: 4000, packages: [{ id: 'std', name: 'Traditional Jasmine & Floral Stage', price: 35000 }] },
-    music: { inHouseAvailable: true, outsideAllowed: true, outsideFee: 0, inHousePrice: 15000, inHousePackageName: 'Traditional Nadaswaram & Orchestra' },
-    advanceDepositPercent: 25,
-    taxPercent: 18
-  }, [mahal]);
+  // Safely normalized config shortcuts
+  const config = useMemo(() => normalizeVenueConfig(mahal), [mahal]);
 
   // Modal editing states
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
@@ -224,7 +219,6 @@ export default function BookingReviewPage({ slug }) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const { addBooking, bookings, updateBookingStatus, sendMessage } = useVenue();
   const { user, profile, isAuthenticated } = useAuth();
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [submittingBooking, setSubmittingBooking] = useState(false);
@@ -240,6 +234,11 @@ export default function BookingReviewPage({ slug }) {
       if (!fullName && user.user_metadata?.full_name) setFullName(user.user_metadata.full_name);
     }
   }, [profile, user]);
+
+  const isDatesAvailable = useMemo(
+    () => isMahalAvailableForDates(mahal, bookingData.startDate, bookingData.endDate),
+    [isMahalAvailableForDates, mahal, bookingData.startDate, bookingData.endDate]
+  );
 
   // Execute actual booking submission
   const performBookingSubmit = async (authenticatedUser = user) => {
@@ -308,10 +307,18 @@ export default function BookingReviewPage({ slug }) {
     setBookingReference(saved.id || bookingRefId);
 
     // Save to Supabase database
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const resolvedDbMahalId = uuidRegex.test(mahal?.dbMahalId || '')
+      ? mahal.dbMahalId
+      : uuidRegex.test(mahal?.id || '')
+        ? mahal.id
+        : null;
+
     try {
       await createSupabaseBooking({
         booking_ref: bookingRefId,
         customer_id: authenticatedUser?.id || null,
+        mahal_id: resolvedDbMahalId,
         mahal_slug: mahal.slug,
         customer_name: fullName.trim() || profile?.full_name || 'Guest Customer',
         customer_phone: phone.trim() || profile?.phone || '',
@@ -358,7 +365,7 @@ export default function BookingReviewPage({ slug }) {
   // Submit Request Form handler
   const handleSubmitRequest = (e) => {
     e.preventDefault();
-    if (!fullName.trim() || !phone.trim() || !agreedTerms) return;
+    if (!fullName.trim() || !phone.trim() || !agreedTerms || !isDatesAvailable) return;
 
     if (!isAuthenticated) {
       // Prompt user to sign in / create account before submitting
@@ -841,11 +848,18 @@ export default function BookingReviewPage({ slug }) {
                     </div>
                   </div>
 
+                  {!isDatesAvailable && (
+                    <div style={{ background: '#FEF2F2', border: '1px solid #FCA5A5', color: '#991B1B', padding: '10px 14px', borderRadius: 8, marginBottom: 14, fontSize: '0.85rem' }}>
+                      <i className="fas fa-calendar-times" style={{ marginRight: 8 }} />
+                      This mahal is already booked or blocked for <strong>{bookingData.startDate}</strong>{bookingData.endDate && bookingData.endDate !== bookingData.startDate ? ` to ${bookingData.endDate}` : ''}. Please edit your dates to continue.
+                    </div>
+                  )}
+
                   {/* Primary Request Booking CTA */}
                   <button
                     type="submit"
                     className="btn-primary-request-booking"
-                    disabled={!agreedTerms || !fullName || !phone}
+                    disabled={!agreedTerms || !fullName || !phone || !isDatesAvailable}
                   >
                     <i className="fas fa-paper-plane" /> {t('bookingReview.btnRequestBooking')}
                   </button>

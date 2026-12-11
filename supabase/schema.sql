@@ -53,8 +53,9 @@ CREATE TABLE IF NOT EXISTS public.mahals (
     city TEXT NOT NULL DEFAULT 'Madurai',
     phone TEXT,
     email TEXT,
-    capacity INTEGER DEFAULT 500,
-    dining_capacity INTEGER DEFAULT 250,
+    capacity INTEGER,
+    dining_capacity INTEGER,
+    seating_dining_capacity JSONB DEFAULT '{}'::jsonb,
     starting_price NUMERIC NOT NULL DEFAULT 50000,
     rating NUMERIC DEFAULT 4.8,
     review_count INTEGER DEFAULT 0,
@@ -70,6 +71,11 @@ CREATE TABLE IF NOT EXISTS public.mahals (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Ensure seating_dining_capacity exists on existing deployments and remove fixed capacity defaults
+ALTER TABLE public.mahals ADD COLUMN IF NOT EXISTS seating_dining_capacity JSONB DEFAULT '{}'::jsonb;
+ALTER TABLE public.mahals ALTER COLUMN capacity DROP DEFAULT;
+ALTER TABLE public.mahals ALTER COLUMN dining_capacity DROP DEFAULT;
 
 -- 5. BOOKINGS TABLE
 CREATE TABLE IF NOT EXISTS public.bookings (
@@ -234,6 +240,12 @@ CREATE POLICY "Users can view own profile"
     TO authenticated
     USING (auth.uid() = id);
 
+DROP POLICY IF EXISTS "Users can insert own profile" ON public.profiles;
+CREATE POLICY "Users can insert own profile"
+    ON public.profiles FOR INSERT
+    TO authenticated
+    WITH CHECK (auth.uid() = id);
+
 DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
 CREATE POLICY "Users can update own profile"
     ON public.profiles FOR UPDATE
@@ -248,6 +260,12 @@ CREATE POLICY "Owners can view own record"
     ON public.mahal_owners FOR SELECT
     TO authenticated
     USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Owners can insert own record" ON public.mahal_owners;
+CREATE POLICY "Owners can insert own record"
+    ON public.mahal_owners FOR INSERT
+    TO authenticated
+    WITH CHECK (auth.uid() = user_id);
 
 DROP POLICY IF EXISTS "Owners can update own record" ON public.mahal_owners;
 CREATE POLICY "Owners can update own record"

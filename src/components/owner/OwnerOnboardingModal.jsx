@@ -1,6 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useVenue } from '../../context/VenueContext';
 import { useAuth } from '../../auth/AuthContext';
+import SeatingDiningCapacitySection from './SeatingDiningCapacitySection';
+import {
+  normalizeSeatingDiningCapacity,
+  toCapacityFormState,
+  formatConfiguredGuestCapacity,
+} from '../../utils/capacityUtils';
 import './OwnerDashboard.css';
 
 export default function OwnerOnboardingModal({ isOpen, onClose, initialStep = 1 }) {
@@ -25,11 +31,8 @@ export default function OwnerOnboardingModal({ isOpen, onClose, initialStep = 1 
     pincode: '625020',
     mapsUrl: 'https://maps.google.com/?q=Anna+Nagar+Madurai',
 
-    // Step 3: Capacity
-    capacityNum: currentVenue.capacityNum || 1000,
-    diningCapacity: 300,
-    minGuests: 100,
-    maxGuests: 1500,
+    // Step 3: Seating & Dining Capacity (all optional, no hardcoded defaults)
+    ...toCapacityFormState(currentVenue),
 
     // Step 4: Facilities
     acEnabled: true,
@@ -99,14 +102,17 @@ export default function OwnerOnboardingModal({ isOpen, onClose, initialStep = 1 
   };
 
   const saveCurrentProgress = (completed = false, targetStep = currentStep) => {
+    const seatingDiningCapacity = normalizeSeatingDiningCapacity(formData);
     updateCurrentVenue({
       name: formData.name,
       area: formData.area,
       city: formData.city,
       phone: formData.phone,
       email: formData.email,
-      capacityNum: Number(formData.capacityNum),
-      capacity: `${Number(formData.capacityNum).toLocaleString()} Guests`,
+      seatingDiningCapacity,
+      capacityNum: seatingDiningCapacity.totalGuestCapacity,
+      capacity: formatConfiguredGuestCapacity(seatingDiningCapacity),
+      diningCapacity: seatingDiningCapacity.diningCapacityPerBatch,
       image: formData.mainImage,
       about: {
         en: formData.description,
@@ -348,49 +354,11 @@ export default function OwnerOnboardingModal({ isOpen, onClose, initialStep = 1 
             </div>
           )}
 
-          {/* STEP 3: Capacity */}
+          {/* STEP 3: Seating & Dining Capacity */}
           {currentStep === 3 && (
             <div className="onboarding-step-pane">
-              <h3 className="step-pane-heading"><i className="fas fa-users" /> Step 3: Venue Capacity</h3>
-              <div className="owner-form-grid">
-                <div className="owner-form-field">
-                  <label>Main Hall Capacity (Guests) *</label>
-                  <input
-                    type="number"
-                    required
-                    value={formData.capacityNum}
-                    onChange={(e) => handleChange('capacityNum', e.target.value)}
-                    className="owner-form-input"
-                  />
-                </div>
-                <div className="owner-form-field">
-                  <label>Dining Hall Seating Capacity</label>
-                  <input
-                    type="number"
-                    value={formData.diningCapacity}
-                    onChange={(e) => handleChange('diningCapacity', e.target.value)}
-                    className="owner-form-input"
-                  />
-                </div>
-                <div className="owner-form-field">
-                  <label>Minimum Guest Limit</label>
-                  <input
-                    type="number"
-                    value={formData.minGuests}
-                    onChange={(e) => handleChange('minGuests', e.target.value)}
-                    className="owner-form-input"
-                  />
-                </div>
-                <div className="owner-form-field">
-                  <label>Maximum Floating Capacity</label>
-                  <input
-                    type="number"
-                    value={formData.maxGuests}
-                    onChange={(e) => handleChange('maxGuests', e.target.value)}
-                    className="owner-form-input"
-                  />
-                </div>
-              </div>
+              <h3 className="step-pane-heading"><i className="fas fa-users" /> Step 3: Seating &amp; Dining Capacity</h3>
+              <SeatingDiningCapacitySection capacityForm={formData} onChange={handleChange} />
             </div>
           )}
 

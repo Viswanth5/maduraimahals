@@ -1,64 +1,102 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useVenue } from '../../context/VenueContext';
+import SeatingDiningCapacitySection from './SeatingDiningCapacitySection';
+import {
+  normalizeSeatingDiningCapacity,
+  toCapacityFormState,
+  formatConfiguredGuestCapacity,
+} from '../../utils/capacityUtils';
 
 export default function OwnerMyMahal() {
   const { currentVenue, updateCurrentVenue } = useVenue();
 
-  const [formData, setFormData] = useState({
-    name: currentVenue.name || '',
-    category: currentVenue.category || 'LUXURY MANDAPAM',
-    area: currentVenue.area || '',
-    address: currentVenue.locationDetails?.address || '14/2, Melur Main Road, Near Ring Road, Anna Nagar',
-    phone: currentVenue.phone || '+91 98401 23456',
-    email: currentVenue.email || 'manager@meenakshigrand.in',
-    whatsapp: currentVenue.whatsapp || '+91 98401 23456',
-    capacityNum: currentVenue.capacityNum || 1200,
-    diningCapacity: 600,
-    parkingCount: 150,
-    aboutEn: currentVenue.about?.en || '',
-    aboutTa: currentVenue.about?.ta || '',
-    operatingHours: 'Morning Slot: 05:00 AM – 03:00 PM | Evening Slot: 04:00 PM – 11:00 PM',
-    landmarks: 'Near Apollo Hospital & Mattuthavani Bus Stand (1.5 km)',
-    depositPolicy: currentVenue.policies?.depositPercent || '25% Advance Booking Deposit',
-    cancellationPolicy: currentVenue.policies?.cancellationPolicy || 'Full refund if cancelled 45 days prior. 50% refund if cancelled 20 days prior.',
-    musicPolicy: currentVenue.policies?.musicPolicy || 'Classical music & loudspeakers permitted until 10:00 PM as per city guidelines.'
+  const buildInitialForm = (venue) => ({
+    name: venue.name || '',
+    category: venue.category || 'LUXURY MANDAPAM',
+    area: venue.area || '',
+    address: venue.locationDetails?.address || venue.address || '',
+    phone: venue.phone || '',
+    email: venue.email || '',
+    whatsapp: venue.whatsapp || '',
+    parkingCount: venue.parkingCount ?? '',
+    aboutEn: venue.about?.en || '',
+    aboutTa: venue.about?.ta || '',
+    operatingHours: venue.policies?.eventTimings || 'Morning Slot: 05:00 AM – 03:00 PM | Evening Slot: 04:00 PM – 11:00 PM',
+    landmarks: venue.locationDetails?.landmark || '',
+    depositPolicy: venue.policies?.depositPercent || '25% Advance Booking Deposit',
+    cancellationPolicy: venue.policies?.cancellationPolicy || 'Full refund if cancelled 45 days prior. 50% refund if cancelled 20 days prior.',
+    musicPolicy: venue.policies?.musicPolicy || 'Classical music & loudspeakers permitted until 10:00 PM as per city guidelines.',
+    ...toCapacityFormState(venue),
   });
 
+  const [formData, setFormData] = useState(() => buildInitialForm(currentVenue));
+
+  useEffect(() => {
+    setFormData(buildInitialForm(currentVenue));
+  }, [currentVenue.id]);
+
   const [isSaved, setIsSaved] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   const handleChange = (field, val) => {
     setFormData(prev => ({ ...prev, [field]: val }));
   };
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
-    updateCurrentVenue({
-      name: formData.name,
-      category: formData.category,
-      area: formData.area,
-      capacityNum: Number(formData.capacityNum),
-      capacity: `${Number(formData.capacityNum).toLocaleString()} Guests`,
-      about: {
-        en: formData.aboutEn,
-        ta: formData.aboutTa
-      },
-      policies: {
-        ...(currentVenue.policies || {}),
-        depositPercent: formData.depositPolicy,
-        cancellationPolicy: formData.cancellationPolicy,
-        musicPolicy: formData.musicPolicy,
-        eventTimings: formData.operatingHours
-      },
-      locationDetails: {
-        ...(currentVenue.locationDetails || {}),
-        address: formData.address,
-        area: formData.area,
-        landmark: formData.landmarks
-      }
-    });
+    setSaveError('');
+    setIsSaved(false);
 
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 3000);
+    if (!formData.name.trim() || !formData.area.trim() || !formData.address.trim()) {
+      setSaveError('Please fill in Mahal Name, Primary Area, and Full Postal Address.');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const seatingDiningCapacity = normalizeSeatingDiningCapacity(formData);
+      await updateCurrentVenue({
+        name: formData.name.trim(),
+        category: formData.category,
+        area: formData.area.trim(),
+        phone: formData.phone.trim(),
+        email: formData.email.trim(),
+        whatsapp: formData.whatsapp.trim(),
+        parkingCount: formData.parkingCount !== '' ? Number(formData.parkingCount) : null,
+        seatingDiningCapacity,
+        capacityNum: seatingDiningCapacity.totalGuestCapacity,
+        capacity: formatConfiguredGuestCapacity(seatingDiningCapacity),
+        diningCapacity: seatingDiningCapacity.diningCapacityPerBatch,
+        about: {
+          en: formData.aboutEn,
+          ta: formData.aboutTa
+        },
+        policies: {
+          ...(currentVenue.policies || {}),
+          depositPercent: formData.depositPolicy,
+          cancellationPolicy: formData.cancellationPolicy,
+          musicPolicy: formData.musicPolicy,
+          eventTimings: formData.operatingHours
+        },
+        locationDetails: {
+          ...(currentVenue.locationDetails || {}),
+          address: formData.address.trim(),
+          area: formData.area.trim(),
+          landmark: formData.landmarks
+        }
+      });
+
+      setIsSaved(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setTimeout(() => setIsSaved(false), 4000);
+    } catch (err) {
+      console.error('[OwnerMyMahal] Error saving venue profile:', err);
+      setSaveError(err?.message || 'Unable to save venue profile. Please try again.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -82,6 +120,13 @@ export default function OwnerMyMahal() {
         </div>
       </div>
 
+      {saveError && (
+        <div style={{ background: '#FDE8E8', border: '1px solid #F8B4B4', color: '#9B1C1C', padding: '12px 18px', borderRadius: 8, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 10 }}>
+          <i className="fas fa-exclamation-circle" />
+          <span>{saveError}</span>
+        </div>
+      )}
+
       {isSaved && (
         <div style={{ background: '#E6F4EA', border: '1px solid #A8DAB5', color: '#0D652D', padding: '12px 18px', borderRadius: 8, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 10 }}>
           <i className="fas fa-check-circle" />
@@ -89,7 +134,7 @@ export default function OwnerMyMahal() {
         </div>
       )}
 
-      <form onSubmit={handleSave}>
+      <form onSubmit={handleSave} noValidate>
         {/* Basic Venue Details */}
         <div className="panel-card">
           <div className="panel-card-header">
@@ -183,46 +228,37 @@ export default function OwnerMyMahal() {
           </div>
         </div>
 
-        {/* Capacities & Facilities */}
+        {/* Seating & Dining Capacity Configuration */}
         <div className="panel-card">
           <div className="panel-card-header">
-            <h3><i className="fas fa-users" /> Capacity & Facilities</h3>
+            <h3><i className="fas fa-users" /> Seating &amp; Dining Capacity</h3>
+          </div>
+          <div className="panel-card-body">
+            <SeatingDiningCapacitySection capacityForm={formData} onChange={handleChange} />
+          </div>
+        </div>
+
+        {/* Parking & Operating Hours */}
+        <div className="panel-card">
+          <div className="panel-card-header">
+            <h3><i className="fas fa-concierge-bell" /> Parking, Hours &amp; Landmarks</h3>
           </div>
           <div className="panel-card-body">
             <div className="owner-form-grid">
               <div className="owner-form-field">
-                <label>Main Hall Seating Capacity *</label>
-                <input
-                  type="number"
-                  required
-                  value={formData.capacityNum}
-                  onChange={(e) => handleChange('capacityNum', e.target.value)}
-                  className="owner-form-input"
-                />
-              </div>
-
-              <div className="owner-form-field">
-                <label>Dining Hall Capacity (Per Batch)</label>
-                <input
-                  type="number"
-                  value={formData.diningCapacity}
-                  onChange={(e) => handleChange('diningCapacity', e.target.value)}
-                  className="owner-form-input"
-                />
-              </div>
-
-              <div className="owner-form-field">
                 <label>Covered Car Parking Slots</label>
                 <input
                   type="number"
+                  min="0"
                   value={formData.parkingCount}
                   onChange={(e) => handleChange('parkingCount', e.target.value)}
                   className="owner-form-input"
+                  placeholder="Optional"
                 />
               </div>
 
               <div className="owner-form-field">
-                <label>Operating Hours & Slots</label>
+                <label>Operating Hours &amp; Slots</label>
                 <input
                   type="text"
                   value={formData.operatingHours}
@@ -233,7 +269,7 @@ export default function OwnerMyMahal() {
             </div>
 
             <div className="owner-form-field" style={{ marginTop: 12 }}>
-              <label>Nearby Landmarks & Connectivity</label>
+              <label>Nearby Landmarks &amp; Connectivity</label>
               <input
                 type="text"
                 value={formData.landmarks}
@@ -314,9 +350,21 @@ export default function OwnerMyMahal() {
         </div>
 
         {/* Save Bar */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, marginBottom: 40 }}>
-          <button type="submit" className="btn-owner-primary" style={{ padding: '12px 28px', fontSize: '0.95rem' }}>
-            <i className="fas fa-save" /> Save Venue Profile
+        <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 14, marginBottom: 40 }}>
+          {isSaved && (
+            <span style={{ color: '#0D652D', fontSize: '0.88rem', fontWeight: 600 }}>
+              <i className="fas fa-check-circle" style={{ marginRight: 6 }} />
+              Saved!
+            </span>
+          )}
+          <button
+            type="submit"
+            disabled={isSaving}
+            className="btn-owner-primary"
+            style={{ padding: '12px 28px', fontSize: '0.95rem', opacity: isSaving ? 0.7 : 1 }}
+          >
+            <i className={`fas ${isSaving ? 'fa-spinner fa-spin' : 'fa-save'}`} />{' '}
+            {isSaving ? 'Saving Venue Profile...' : 'Save Venue Profile'}
           </button>
         </div>
       </form>

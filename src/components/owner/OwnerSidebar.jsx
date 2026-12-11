@@ -14,6 +14,7 @@ export default function OwnerSidebar({ activeTab, setActiveTab, mobileOpen, setM
     { id: 'requests', label: 'Requests', icon: 'fa-inbox', badge: pendingRequestsCount, alertBadge: pendingRequestsCount > 0 },
     { id: 'calendar', label: 'Calendar', icon: 'fa-calendar-alt' },
     { id: 'my-mahal', label: 'My Mahal', icon: 'fa-hotel' },
+    { id: 'layout-designer', label: 'Layout Designer', icon: 'fa-drafting-compass' },
     { id: 'rooms', label: 'Rooms', icon: 'fa-bed' },
     { id: 'catering', label: 'Catering', icon: 'fa-utensils' },
     { id: 'decoration', label: 'Decoration', icon: 'fa-spa' },

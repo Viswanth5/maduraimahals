@@ -1,6 +1,22 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useLanguage } from '../context/LanguageContext';
+import { useVenue, mapDbMahalToVenue } from '../context/VenueContext';
+import { fetchMahalByIdOrSlug, fetchPublishedMahalLayout } from '../auth/authService';
 import { getMahalBySlug, ALL_MAHALS } from '../data/mahals';
+import MahalLayoutCanvas from './layout/MahalLayoutCanvas';
+import {
+  DEFAULT_CANVAS_WIDTH,
+  DEFAULT_CANVAS_HEIGHT,
+  sanitizeLayoutElements,
+  calculateLayoutCapacities,
+} from '../utils/layoutUtils';
+import {
+  normalizeSeatingDiningCapacity,
+  hasAnySeatingCapacity,
+  hasAnyDiningCapacity,
+  hasAnyConfiguredCapacity,
+  formatConfiguredGuestCapacity,
+} from '../utils/capacityUtils';
 import ImageGalleryModal from './ImageGalleryModal';
 import EventConfiguratorModal from './EventConfiguratorModal';
 import DatePickerSelect from './DatePickerSelect';
@@ -8,7 +24,86 @@ import './MahalDetailsPage.css';
 
 export default function MahalDetailsPage({ slug }) {
   const { lang, t } = useLanguage();
-  const mahal = getMahalBySlug(slug);
+  const { venues } = useVenue();
+  const [fetchedDbMahal, setFetchedDbMahal] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    setFetchedDbMahal(null);
+    fetchMahalByIdOrSlug(slug).then((row) => {
+      if (active && row) {
+        setFetchedDbMahal(mapDbMahalToVenue(row));
+      }
+    });
+    return () => { active = false; };
+  }, [slug]);
+
+  const mahal = useMemo(() => {
+    const fromContext = venues.find((m) => m.slug === slug || m.id === slug || m.dbMahalId === slug);
+    if (fromContext && fetchedDbMahal && fromContext.slug === fetchedDbMahal.slug) {
+      return { ...fetchedDbMahal, ...fromContext };
+    }
+    return fromContext || fetchedDbMahal || getMahalBySlug(slug);
+  }, [venues, fetchedDbMahal, slug]);
+
+  const seatingCap = useMemo(() => normalizeSeatingDiningCapacity(mahal), [mahal]);
+  const hasSeating = hasAnySeatingCapacity(seatingCap);
+  const hasDining = hasAnyDiningCapacity(seatingCap);
+  const hasConfiguredCap = hasAnyConfiguredCapacity(seatingCap);
+  const displayCapacityLabel = formatConfiguredGuestCapacity(seatingCap) || mahal.capacity || '';
+
+  // Published Visual Layout (read-only for customers)
+  const [publishedLayout, setPublishedLayout] = useState(null);
+  const [layoutZoom, setLayoutZoom] = useState(0.75);
+  const [customerLayoutZone, setCustomerLayoutZone] = useState('hall'); // 'hall' | 'dining'
+  const [customerLayoutFullscreen, setCustomerLayoutFullscreen] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setPublishedLayout(null);
+    const targetMahalId = mahal?.dbMahalId || (
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(mahal?.id || '') ? mahal.id : null
+    );
+
+    async function loadPublished() {
+      if (targetMahalId) {
+        const dbLayout = await fetchPublishedMahalLayout(targetMahalId);
+        if (active && dbLayout && dbLayout.status === 'published') {
+          const els = sanitizeLayoutElements(dbLayout.layout_data?.elements);
+          setPublishedLayout({
+            elements: els,
+            canvasWidth: dbLayout.canvas_width || DEFAULT_CANVAS_WIDTH,
+            canvasHeight: dbLayout.canvas_height || DEFAULT_CANVAS_HEIGHT,
+            capacities: calculateLayoutCapacities(els),
+          });
+          return;
+        }
+      }
+
+      // Check localStorage fallback ONLY if status === 'published'
+      try {
+        const key = `madurai_mahals_layout_${targetMahalId || mahal?.slug || mahal?.id}`;
+        const cached = localStorage.getItem(key);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (active && parsed?.status === 'published') {
+            const els = sanitizeLayoutElements(parsed.elements);
+            setPublishedLayout({
+              elements: els,
+              canvasWidth: DEFAULT_CANVAS_WIDTH,
+              canvasHeight: DEFAULT_CANVAS_HEIGHT,
+              capacities: calculateLayoutCapacities(els),
+            });
+          }
+        }
+      } catch {
+        // Ignore parse errors
+      }
+    }
+
+    loadPublished();
+    return () => { active = false; };
+  }, [mahal?.dbMahalId, mahal?.id, mahal?.slug]);
 
   // States
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
@@ -244,7 +339,9 @@ export default function MahalDetailsPage({ slug }) {
               </div>
             )) || (
               <>
-                <div className="highlight-chip"><i className="fas fa-users" /> {mahal.capacity}</div>
+                {displayCapacityLabel && (
+                  <div className="highlight-chip"><i className="fas fa-users" /> {displayCapacityLabel}</div>
+                )}
                 <div className="highlight-chip"><i className="fas fa-snowflake" /> AC Available</div>
                 <div className="highlight-chip"><i className="fas fa-car" /> Parking Available</div>
                 <div className="highlight-chip"><i className="fas fa-utensils" /> Catering Available</div>
@@ -291,28 +388,275 @@ export default function MahalDetailsPage({ slug }) {
               </div>
             </section>
 
-            {/* 8. CAPACITY & EVENT SPACES */}
+            {/* 8. SEATING & DINING CAPACITY */}
             <section className="detail-card-section" id="capacity">
               <h3 className="section-title">
                 <i className="fas fa-users" /> {t('details.capacityHeading')}
               </h3>
-              <div className="capacity-cards-grid">
-                {mahal.capacityBreakdown?.map((cap, i) => (
-                  <div key={i} className="capacity-card">
-                    <div className="cap-card-header">
-                      <i className="fas fa-building" />
-                      <span className="cap-label">{cap.label}</span>
+
+              {hasConfiguredCap ? (
+                <div className="capacity-sections-stack">
+                  {hasSeating && (
+                    <div className="capacity-group-block">
+                      <div className="capacity-group-heading">
+                        <i className="fas fa-chair" />
+                        <span>{lang === 'ta' ? 'அமர்வு கொள்ளளவு' : 'Guest Seating Capacity'}</span>
+                      </div>
+                      <div className="capacity-cards-grid">
+                        {seatingCap.totalGuestCapacity && (
+                          <div className="capacity-card">
+                            <div className="cap-card-header">
+                              <i className="fas fa-users" />
+                              <span className="cap-label">Total Guest Seating</span>
+                            </div>
+                            <div className="cap-count-badge">{seatingCap.totalGuestCapacity.toLocaleString()} Guests</div>
+                            <p className="cap-desc">Overall venue seating capacity configured by the owner.</p>
+                          </div>
+                        )}
+                        {seatingCap.weddingSeatingCapacity && (
+                          <div className="capacity-card">
+                            <div className="cap-card-header">
+                              <i className="fas fa-ring" />
+                              <span className="cap-label">Wedding Seating</span>
+                            </div>
+                            <div className="cap-count-badge">{seatingCap.weddingSeatingCapacity.toLocaleString()} Guests</div>
+                            <p className="cap-desc">Main mandapam seating for wedding ceremonies.</p>
+                          </div>
+                        )}
+                        {seatingCap.receptionSeatingCapacity && (
+                          <div className="capacity-card">
+                            <div className="cap-card-header">
+                              <i className="fas fa-glass-cheers" />
+                              <span className="cap-label">Reception Seating</span>
+                            </div>
+                            <div className="cap-count-badge">{seatingCap.receptionSeatingCapacity.toLocaleString()} Guests</div>
+                            <p className="cap-desc">Hall seating arrangement for reception events.</p>
+                          </div>
+                        )}
+                        {seatingCap.otherEventSeatingCapacity && (
+                          <div className="capacity-card">
+                            <div className="cap-card-header">
+                              <i className="fas fa-calendar-alt" />
+                              <span className="cap-label">Other Events Seating</span>
+                            </div>
+                            <div className="cap-count-badge">{seatingCap.otherEventSeatingCapacity.toLocaleString()} Guests</div>
+                            <p className="cap-desc">Engagement, family functions, and cultural gatherings.</p>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <div className="cap-count-badge">{cap.capacity}</div>
-                    <p className="cap-desc">{cap.desc}</p>
-                  </div>
-                )) || (
-                  <div className="capacity-card">
-                    <div className="cap-card-header"><i className="fas fa-users" /> <span className="cap-label">Main Hall</span></div>
-                    <div className="cap-count-badge">{mahal.capacity}</div>
+                  )}
+
+                  {hasDining && (
+                    <div className="capacity-group-block">
+                      <div className="capacity-group-heading">
+                        <i className="fas fa-utensils" />
+                        <span>{lang === 'ta' ? 'உணவுக்கூட கொள்ளளவு' : 'Dining Capacity & Arrangements'}</span>
+                      </div>
+                      <div className="capacity-cards-grid">
+                        {seatingCap.diningCapacityPerBatch && (
+                          <div className="capacity-card">
+                            <div className="cap-card-header">
+                              <i className="fas fa-utensils" />
+                              <span className="cap-label">Dining Capacity (Per Batch)</span>
+                            </div>
+                            <div className="cap-count-badge">{seatingCap.diningCapacityPerBatch.toLocaleString()} Guests</div>
+                            <p className="cap-desc">Simultaneous dining hall seating per batch.</p>
+                          </div>
+                        )}
+                        {seatingCap.diningTablesCount && (
+                          <div className="capacity-card">
+                            <div className="cap-card-header">
+                              <i className="fas fa-border-all" />
+                              <span className="cap-label">Dining Tables</span>
+                            </div>
+                            <div className="cap-count-badge">{seatingCap.diningTablesCount.toLocaleString()} Tables</div>
+                            <p className="cap-desc">Total dining tables available in the dining hall.</p>
+                          </div>
+                        )}
+                        {seatingCap.seatsPerTable && (
+                          <div className="capacity-card">
+                            <div className="cap-card-header">
+                              <i className="fas fa-chair" />
+                              <span className="cap-label">Seats Per Table</span>
+                            </div>
+                            <div className="cap-count-badge">{seatingCap.seatsPerTable.toLocaleString()} Seats</div>
+                            <p className="cap-desc">Seating capacity at each dining table.</p>
+                          </div>
+                        )}
+                        {seatingCap.diningBatchesCount && (
+                          <div className="capacity-card">
+                            <div className="cap-card-header">
+                              <i className="fas fa-layer-group" />
+                              <span className="cap-label">Dining Batches</span>
+                            </div>
+                            <div className="cap-count-badge">{seatingCap.diningBatchesCount.toLocaleString()} Batches</div>
+                            <p className="cap-desc">Typical dining service batches supported per event.</p>
+                          </div>
+                        )}
+                      </div>
+
+                      {seatingCap.additionalDiningArrangements && (
+                        <div className="capacity-arrangement-note">
+                          <i className="fas fa-info-circle" />
+                          <div>
+                            <strong>Additional Dining Arrangements:</strong>{' '}
+                            <span>{seatingCap.additionalDiningArrangements}</span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ) : Array.isArray(mahal.capacityBreakdown) && mahal.capacityBreakdown.length > 0 ? (
+                <div className="capacity-cards-grid">
+                  {mahal.capacityBreakdown.map((cap, i) => (
+                    <div key={i} className="capacity-card">
+                      <div className="cap-card-header">
+                        <i className="fas fa-building" />
+                        <span className="cap-label">{cap.label}</span>
+                      </div>
+                      <div className="cap-count-badge">{cap.capacity}</div>
+                      <p className="cap-desc">{cap.desc}</p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="spec-note-text">
+                  <i className="fas fa-info-circle" /> Seating and dining capacity details have not been published by this venue yet. Please contact the venue manager for exact hall and dining capacities.
+                </p>
+              )}
+            </section>
+
+            {/* 8B. VISUAL VENUE LAYOUT PREVIEW (READ-ONLY) */}
+            <section
+              className={`detail-card-section ${customerLayoutFullscreen ? 'layout-fullscreen-customer' : ''}`}
+              id="venue-layout"
+            >
+              <div className="customer-layout-header-row">
+                <h3 className="section-title" style={{ marginBottom: 0 }}>
+                  <i className="fas fa-drafting-compass" /> {lang === 'ta' ? 'அரங்க அமைப்பு வரைபடம்' : 'Venue Floor Layout Preview'}
+                </h3>
+
+                {publishedLayout && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <div className="layout-zoom-controls">
+                      <button
+                        type="button"
+                        title="Zoom Out"
+                        onClick={() => setLayoutZoom((z) => Math.max(0.45, Number((z - 0.1).toFixed(2))))}
+                      >
+                        <i className="fas fa-minus" />
+                      </button>
+                      <span>{Math.round(layoutZoom * 100)}%</span>
+                      <button
+                        type="button"
+                        title="Zoom In"
+                        onClick={() => setLayoutZoom((z) => Math.min(1.4, Number((z + 0.1).toFixed(2))))}
+                      >
+                        <i className="fas fa-plus" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Reset Zoom"
+                        onClick={() => setLayoutZoom(0.75)}
+                      >
+                        <i className="fas fa-compress-arrows-alt" />
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="btn-layout-tool"
+                      onClick={() => setCustomerLayoutFullscreen((fs) => !fs)}
+                    >
+                      <i className={`fas ${customerLayoutFullscreen ? 'fa-compress' : 'fa-expand'}`} />
+                      <span>{customerLayoutFullscreen ? 'Exit Full Screen' : 'Full Screen'}</span>
+                    </button>
                   </div>
                 )}
               </div>
+
+              {publishedLayout ? (
+                <>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
+                    <div className="layout-zone-tabs">
+                      <button
+                        type="button"
+                        className={`layout-zone-tab ${customerLayoutZone === 'hall' ? 'active' : ''}`}
+                        onClick={() => setCustomerLayoutZone('hall')}
+                      >
+                        <i className="fas fa-chair" />
+                        <span>Main Hall (Stage &amp; Guest Seating)</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`layout-zone-tab ${customerLayoutZone === 'dining' ? 'active' : ''}`}
+                        onClick={() => setCustomerLayoutZone('dining')}
+                      >
+                        <i className="fas fa-utensils" />
+                        <span>Dining Area (Separate)</span>
+                      </button>
+                    </div>
+
+                    <div className="layout-metrics-strip">
+                      <div className="layout-metric-pill">
+                        <i className="fas fa-chair" />
+                        <div>
+                          <span className="lbl">Layout Guest Seating</span>
+                          <strong>{publishedLayout.capacities.guestCapacity.toLocaleString()} Guests</strong>
+                        </div>
+                      </div>
+                      <div className="layout-metric-pill">
+                        <i className="fas fa-utensils" />
+                        <div>
+                          <span className="lbl">Layout Dining Capacity</span>
+                          <strong>{publishedLayout.capacities.diningCapacity.toLocaleString()} Seats</strong>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <MahalLayoutCanvas
+                    elements={
+                      customerLayoutZone === 'dining'
+                        ? publishedLayout.elements.filter((el) => el.type === 'dining_group')
+                        : publishedLayout.elements.filter((el) => el.type === 'stage' || el.type === 'seating_block')
+                    }
+                    canvasWidth={publishedLayout.canvasWidth}
+                    canvasHeight={publishedLayout.canvasHeight}
+                    zoom={layoutZoom}
+                    readOnly={true}
+                    emptyMessage={
+                      customerLayoutZone === 'dining'
+                        ? 'No separate dining area layout has been added for this mahal.'
+                        : 'No stage or guest seating layout has been added for this mahal.'
+                    }
+                  />
+
+                  <div className="customer-layout-legend">
+                    <span className="legend-item">
+                      <span className="legend-swatch stage" /> Mahal Stage
+                    </span>
+                    <span className="legend-item">
+                      <span className="legend-swatch seating" /> Guest Seating Area
+                    </span>
+                    <span className="legend-item">
+                      <span className="legend-swatch dining" /> Dining Area
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <div className="layout-unavailable-box">
+                  <i className="fas fa-drafting-compass" />
+                  <h4 style={{ margin: '0 0 4px', color: '#1E293B', fontSize: '0.96rem' }}>
+                    Visual Venue Layout Not Published Yet
+                  </h4>
+                  <p style={{ margin: 0, fontSize: '0.84rem' }}>
+                    The venue owner has not published a visual stage, seating, and dining layout for this mahal yet.
+                  </p>
+                </div>
+              )}
             </section>
 
             {/* 9. EVENT TYPES */}

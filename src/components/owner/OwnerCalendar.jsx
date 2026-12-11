@@ -4,9 +4,9 @@ import { useVenue } from '../../context/VenueContext';
 export default function OwnerCalendar({ onOpenBookingDetails, onOpenBlockDates }) {
   const { bookings, calendarBlocks, removeCalendarBlock } = useVenue();
 
-  // Current selected month view
-  const [currentYear, setCurrentYear] = useState(2026);
-  const [currentMonth, setCurrentMonth] = useState(7); // 0-indexed (7 = August)
+  // Current selected month view (defaults to today's actual year/month)
+  const [currentYear, setCurrentYear] = useState(() => new Date().getFullYear());
+  const [currentMonth, setCurrentMonth] = useState(() => new Date().getMonth()); // 0-indexed
   const [viewMode, setViewMode] = useState('month'); // 'month' | 'week' | 'day'
   const [selectedDayDetails, setSelectedDayDetails] = useState(null);
 
@@ -38,14 +38,22 @@ export default function OwnerCalendar({ onOpenBookingDetails, onOpenBlockDates }
   const firstDayOfWeek = new Date(currentYear, currentMonth, 1).getDay(); // 0 = Sun
 
   const daysArray = useMemo(() => {
+    const formatYMD = (dt) => {
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    };
+
     const arr = [];
     // Previous month filler days
     const prevMonthDays = new Date(currentYear, currentMonth, 0).getDate();
     for (let i = firstDayOfWeek - 1; i >= 0; i--) {
+      const dayNum = prevMonthDays - i;
       arr.push({
-        day: prevMonthDays - i,
+        day: dayNum,
         isOtherMonth: true,
-        dateStr: `${currentYear}-${String(currentMonth).padStart(2, '0')}-${String(prevMonthDays - i).padStart(2, '0')}`
+        dateStr: formatYMD(new Date(currentYear, currentMonth - 1, dayNum))
       });
     }
 
@@ -66,18 +74,17 @@ export default function OwnerCalendar({ onOpenBookingDetails, onOpenBlockDates }
       arr.push({
         day: n,
         isOtherMonth: true,
-        dateStr: `${currentYear}-${String(currentMonth + 2).padStart(2, '0')}-${String(n).padStart(2, '0')}`
+        dateStr: formatYMD(new Date(currentYear, currentMonth + 1, n))
       });
     }
 
     return arr;
   }, [currentYear, currentMonth, daysInMonth, firstDayOfWeek]);
 
-  // Match Bookings & Blocks for a Date
+  // Match Bookings & Blocks for a Date (excludes rejected/cancelled bookings)
   const getDateEvents = (dateStr) => {
-    // Check confirmed or pending bookings spanning this date
     const matchedBookings = bookings.filter(b => {
-      if (!b.startDate) return false;
+      if (!b.startDate || b.status === 'Cancelled') return false;
       const start = b.startDate;
       const end = b.endDate || b.startDate;
       return dateStr >= start && dateStr <= end;
